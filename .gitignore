@@ -1,0 +1,36 @@
+# Python tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Interrupted atomic writes (files.write uses *.part temporaries)
+*.part
+
+# Editors, OS, secrets
+.idea/
+.vscode/
+*.swp
+.DS_Store
+.env
+*.pem
+*.key
+
+# Mod build outputs (mod/ is our Gradle project; source stays tracked)
+/mod/.gradle/
+/mod/.kotlin/
+/mod/.loom-cache/
+/mod/build/
+/mod/run/
+/mod/out/
+
+# Mod JARs are fetched and hash-verified, never committed.
+# Keep the Gradle wrapper JAR if the mod uses the wrapper.
+*.jar
+!/mod/gradle/wrapper/gradle-wrapper.jar
+
+/upstream/
+
+# runtime/ and downloads/ live outside this repository, so no rules are needed.

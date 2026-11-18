@@ -1,0 +1,17 @@
+{
+  "cloth-config@Nv3xnWXd": {
+    "repository": "https://github.com/shedaniel/cloth-config",
+    "commit": "bb92b64dc85a5f014b7f10e13f07c2e4baafdfcf",
+    "evidence": "Compile & Release #155; base_version 26.2 plus workflow run number 155"
+  },
+  "sodium@xJZxADzI": {
+    "repository": "https://github.com/CaffeineMC/sodium",
+    "commit": "6c26e7b7eded82ce5a1d27f9b147ce5d8de99b7a",
+    "evidence": "Release tag mc26.2-0.9.2 (carried over from release_refs)"
+  },
+  "ferrite-core@d5ddUdiB": {
+    "repository": "https://github.com/malte0811/FerriteCore",
+    "commit": "0cef1f2add1f1329aa6e690e8e292acd625c5c6d",
+    "evidence": "Upstream Build 9.0.0 commit and associated CI build"
+  }
+}

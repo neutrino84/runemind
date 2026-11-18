@@ -1,0 +1,217 @@
+"""Install, apply, and rollback against a temporary runtime."""
+import copy
+import fcntl
+import hashlib
+import json
+import os
+import zipfile
+
+from runemind import HASHES, PackError, files, lock, plan, runtime
+
+from . import ProjectTest, versions
+
+class RuntimeTest(ProjectTest):
+    def setUp(self):
+        super().setUp()
+        self.runtime = self.root / "runtime"
+        (self.runtime / "mods").mkdir(parents=True)
+        self.manifest("a")
+        self.net.release("a", "1.0")
+        self.base = self.make_lock()
+        runtime.install()
+
+    def propose(self, *roots):
+        """Save a plan for the roots, publishing nothing."""
+        self.manifest(*roots)
+        self.assertEqual(plan.create(), 0)
+
+    def jars(self):
+        return sorted(path.name for path in (self.runtime / "mods").glob("*.jar"))
+
+    def add_b(self):
+        """Release b, and save the plan that adds it."""
+        self.net.release("b", "1.0")
+        self.propose("a", "b")
+
+    def test_install_writes_the_server_files_without_a_backup(self):
+        self.assertEqual(self.jars(), ["a-1.0.jar"])
+        self.assertTrue((self.runtime / self.base["launcher"]["filename"]).is_file())
+        self.assertTrue(os.access(self.root / "serve.sh", os.X_OK))
+        self.assertFalse((self.runtime / "backups").exists())
+
+    def test_install_again_writes_nothing(self):
+        before = self.output.getvalue()
+        runtime.install()
+        self.assertEqual(self.output.getvalue(), before + "Server files installed. No server was started.\n")
+
+    def test_install_writes_pack_config_without_a_snapshot(self):
+        (self.root / "pack/config/mod.json").write_text("pack")
+        runtime.install()
+        self.assertEqual((self.runtime / "config/mod.json").read_text(), "pack")
+        self.assertFalse((self.runtime / "backups").exists())
+
+    def test_install_keeps_hand_managed_properties(self):
+        properties = self.runtime / "server.properties"
+        properties.write_text(properties.read_text().replace("server-port=25566", "server-port=1\nmotd=hi"))
+        runtime.install()
+        self.assertIn("server-port=25566\n", properties.read_text())
+        self.assertIn("motd=hi\n", properties.read_text())
+
+    def test_install_refuses_unmanaged_jars(self):
+        (self.runtime / "mods/stray.jar").write_bytes(b"?")
+        with self.assertRaisesRegex(PackError, "Unmanaged JARs found.*stray.jar"):
+            runtime.install()
+
+    def test_plan_blocks_on_an_unmanaged_jar(self):
+        (self.runtime / "mods/stray.jar").write_bytes(b"?")
+        self.net.release("b", "1.0")
+        self.manifest("a", "b")
+        with self.assertRaisesRegex(PackError, "Unmanaged"):
+            plan.create()
+        self.assertFalse(plan.PLAN.exists())
+
+    def test_apply_publishes_the_plan_everywhere_and_promotes_the_lock_last(self):
+        self.add_b()
+        self.assertEqual(list(plan.changes(self.base, plan.read(plan.PLAN)))[-1], lock.LOCK_FILE)
+        plan.apply(plan.PLAN)
+        self.assertEqual(versions(lock.read()), {"a": "1.0", "b": "1.0"})
+        self.assertEqual(self.jars(), ["a-1.0.jar", "b-1.0.jar"])
+        with zipfile.ZipFile(self.root / "pack.mrpack") as archive:
+            index = json.loads(archive.read("modrinth.index.json"))
+        self.assertEqual(sorted(entry["path"] for entry in index["files"]), ["mods/a-1.0.jar", "mods/b-1.0.jar"])
+
+    def test_apply_backs_up_what_it_touches_but_not_the_runtime_lock(self):
+        self.add_b()
+        plan.apply(plan.PLAN)
+        (folder,) = (self.runtime / "backups").iterdir()
+        absent = json.loads((folder / "manifest.json").read_text())["absent"]
+        self.assertIn("runtime/mods/b-1.0.jar", absent)
+        self.assertTrue((folder / "files/pack/mods.lock.json").is_file())
+        self.assertFalse((folder / "files/runtime/.runemind.lock").exists())
+
+    def test_apply_overwrites_changed_config_and_snapshots_the_old_bytes(self):
+        (self.root / "pack/config/mod.json").write_text("pack")
+        live = self.runtime / "config/mod.json"
+        live.parent.mkdir()
+        live.write_text("edited")
+        self.add_b()
+        plan.apply(plan.PLAN)
+        self.assertEqual(live.read_text(), "pack")
+        (folder,) = (self.runtime / "backups").iterdir()
+        self.assertEqual((folder / "files/runtime/config/mod.json").read_text(), "edited")
+
+    def test_a_loader_move_stages_the_new_launcher_and_repoints_serve(self):
+        old = self.base["launcher"]["filename"]
+        self.assertEqual(plan.create(loader="0.19.5"), 0)
+        plan.apply(plan.PLAN)
+        new = lock.read()["launcher"]["filename"]
+        self.assertNotEqual(new, old)
+        self.assertTrue((self.runtime / old).is_file())
+        self.assertTrue((self.runtime / new).is_file())
+        script = (self.root / "serve.sh").read_text()
+        self.assertIn(new, script)
+        self.assertNotIn(old, script)
+
+    def test_apply_consumes_the_plan(self):
+        self.add_b()
+        plan.apply(plan.PLAN)
+        self.assertFalse(plan.PLAN.exists())
+        (folder,) = (self.runtime / "backups").iterdir()
+        runtime.rollback(folder.name)
+        self.assertFalse(plan.PLAN.exists())
+
+    def test_apply_refuses_a_held_runtime_lock(self):
+        self.add_b()
+        before = lock.LOCK_FILE.read_bytes()
+        with (self.runtime / ".runemind.lock").open("a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            with self.assertRaisesRegex(PackError, "runtime lock"):
+                plan.apply(plan.PLAN)
+        self.assertEqual(lock.LOCK_FILE.read_bytes(), before)
+        self.assertEqual(self.jars(), ["a-1.0.jar"])
+
+    def test_an_unmanaged_jar_blocks_apply_before_anything_is_backed_up(self):
+        self.add_b()
+        (self.runtime / "mods/stray.jar").write_bytes(b"?")
+        with self.assertRaisesRegex(PackError, "Unmanaged"):
+            plan.apply(plan.PLAN)
+        self.assertFalse((self.runtime / "backups").exists())
+
+    def test_a_hand_changed_jar_is_not_removed(self):
+        self.add_b()
+        plan.apply(plan.PLAN)
+        self.propose("a")
+        (self.runtime / "mods/b-1.0.jar").write_bytes(b"patched")
+        with self.assertRaisesRegex(PackError, "Changed by hand"):
+            plan.apply(plan.PLAN)
+        self.assertEqual(self.jars(), ["a-1.0.jar", "b-1.0.jar"])
+
+    def test_a_same_name_replacement_needs_the_old_bytes(self):
+        target = copy.deepcopy(self.base)
+        jar = target["mods"][0]["file"]
+        content = b"republished"
+        jar.update(size=len(content), hashes={name: hashlib.new(name, content).hexdigest() for name in HASHES})
+        self.net.routes[jar["url"]] = content
+        path = self.runtime / "mods" / jar["filename"]
+        self.assertEqual(runtime.deployment(self.base, target)[path], content)
+        path.write_bytes(b"patched by hand")
+        with self.assertRaisesRegex(PackError, "Existing file differs"):
+            runtime.deployment(self.base, target)
+
+    def test_a_failed_publish_restores_the_runtime_and_keeps_the_error_type(self):
+        self.add_b()
+        before = lock.LOCK_FILE.read_bytes()
+        real, failures = files.write, []
+
+        def flaky(path, data, mode=0o600):
+            if path == lock.LOCK_FILE and not failures:
+                failures.append(path)
+                raise OSError("disk full")
+            real(path, data, mode)
+
+        self.patch(files, "write", flaky)
+        with self.assertRaisesRegex(OSError, "disk full"):
+            plan.apply(plan.PLAN)
+        self.assertEqual(lock.LOCK_FILE.read_bytes(), before)
+        self.assertEqual(self.jars(), ["a-1.0.jar"])
+        self.assertFalse((self.root / "pack.mrpack").exists())
+        self.assertIn("restored from", self.errors.getvalue())
+        self.assertTrue(plan.PLAN.exists())
+
+    def test_rollback_restores_files_and_rewinds_the_world_only_on_request(self):
+        world = self.runtime / "world/level.dat"
+        world.parent.mkdir()
+        world.write_text("v1")
+        self.add_b()
+        before = lock.LOCK_FILE.read_bytes()
+        plan.apply(plan.PLAN)
+        world.write_text("v2")
+        (folder,) = (self.runtime / "backups").iterdir()
+
+        runtime.rollback(folder.name)
+        self.assertEqual(lock.LOCK_FILE.read_bytes(), before)
+        self.assertEqual(self.jars(), ["a-1.0.jar"])
+        self.assertEqual(world.read_text(), "v2")
+
+        runtime.rollback(folder.name, with_world=True)
+        self.assertEqual(world.read_text(), "v1")
+        self.assertFalse((self.runtime / "world.restoring").exists())
+        (displaced,) = (self.runtime / "displaced").iterdir()
+        self.assertEqual((displaced / "level.dat").read_text(), "v2")
+
+    def test_rollback_refuses_an_incomplete_backup(self):
+        (self.runtime / "backups/unfinished").mkdir(parents=True)
+        with self.assertRaisesRegex(PackError, "complete backup"):
+            runtime.rollback("unfinished")
+
+    def test_unsafe_level_names_are_refused(self):
+        properties = self.runtime / "server.properties"
+        original = properties.read_text()
+        for name, message in (("backups", "Unsafe level-name"), ("..", "Unsafe level-name"), ("mods", "no level.dat")):
+            with self.subTest(name=name):
+                properties.write_text(original + f"level-name={name}\n")
+                with self.assertRaisesRegex(PackError, message):
+                    runtime.world()
+
+    def test_a_missing_world_directory_means_no_world_yet(self):
+        self.assertIsNone(runtime.world())

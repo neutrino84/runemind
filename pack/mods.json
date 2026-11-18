@@ -1,0 +1,15 @@
+{
+  "roots": [
+    "spell-engine",
+    "krypton",
+    "ferrite-core",
+    "trinkets-updated",
+    "sodium",
+    "spell-power",
+    "fabric-api",
+    "cloth-config",
+    "player-animation-library",
+    "archers",
+    "distanthorizons"
+  ]
+}
