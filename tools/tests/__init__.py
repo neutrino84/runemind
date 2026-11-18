@@ -152,8 +152,9 @@ class ProjectTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def manifest(self, *roots):
-        (self.root / "pack/mods.json").write_text(json.dumps({"roots": roots}))
+    def manifest(self, *roots, pins=None):
+        """Write the manifest: root slugs, and optionally a slug -> version id pin map."""
+        (self.root / "pack/mods.json").write_text(json.dumps({"roots": roots, "pins": pins or {}}))
 
     def make_lock(self):
         """Create the lock for Minecraft 26.2 with loader 0.19.3, and return it."""

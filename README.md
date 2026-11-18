@@ -14,7 +14,7 @@ A Fabric-only RPG modpack for Minecraft **26.2**, with a custom integration mod.
 | Server install (`install`) | Implemented, unverified |
 | Launcher staging and `serve.sh` | Implemented, unverified |
 | Config and `server.properties` deployment (`install`, `upgrade apply`) | Implemented, unverified |
-| Source clones (`upstream`) | Implemented, unverified. Clones only; never pins or updates. |
+| Source clones (`upstream`) | Implemented, unverified. Clones any HTTPS repository with submodules; never pins or updates. |
 | Java toolchain | Installed by hand under `toolchains/`; the directory name is pinned in the lock |
 | Datapack deployment | Not implemented |
 | Integration mod (`project/mod/`) | Not started |
@@ -32,7 +32,7 @@ Prominence II (`prominence-ii` container) is separate. The Python tooling never 
 │   ├── pack/
 │   │   ├── config/          Config overrides, bundled into the .mrpack and deployed by install and apply
 │   │   ├── datapacks/       Recipes and progression (not deployed yet)
-│   │   ├── mods.json        Desired state: the root mods, by Modrinth slug
+│   │   ├── mods.json        Desired state: the root mods by Modrinth slug, plus optional exact-release pins
 │   │   ├── mods.lock.json   Pinned server target and mod releases
 │   │   ├── server.properties  Enforced server.properties keys (server only; no secrets; not in the .mrpack)
 │   │   └── sources.json     Optional per-release source overrides and records
@@ -55,12 +55,12 @@ Prominence II (`prominence-ii` container) is separate. The Python tooling never 
 
 - Host `is-compute-01`, container `prominence-ii`, user `minecraft` (never root).
 - Python 3, standard library only. Version not yet pinned.
-- `git`, `bash`, and `flock` (util-linux), and network access to Modrinth, GitHub, Mojang, and Fabric.
+- `git`, `bash`, and `flock` (util-linux), and network access to Modrinth, GitHub, GitLab, Mojang, and Fabric.
 - A Java toolchain unpacked under `toolchains/`, new enough for the target Minecraft version.
 
 ## Quick start
 
-All commands: **CONTAINER**, user `minecraft`.
+All commands: Incus container called `prominence-ii`, user `minecraft`.
 
 ```sh
 cd /var/lib/runemind/project
@@ -73,15 +73,17 @@ python3 tools/build.py upstream                            # optional; clones mo
 
 ## Mods
 
-`pack/mods.json` is the desired state: the root mods, by Modrinth slug.
+`pack/mods.json` is the desired state: the root mods by Modrinth slug, and optional pins.
 
 ```json
-{ "roots": ["fabric-api", "sodium"] }
+{ "roots": ["fabric-api", "sodium"], "pins": { "skills": "GxnNQdFo" } }
 ```
 
 - Required dependencies are pulled in automatically. Anything no longer reachable from a root drops out of the next plan.
 - Adding or removing a root changes nothing until a plan is made and applied.
 - The lock holds the exact releases; the manifest holds only the intent.
+- `pins` maps a mod's slug to an exact Modrinth version ID. A pin applies when the mod is reached as a root or a dependency; it never adds a mod. It beats the locked release and survives `--refresh`. It must still belong to that project and target the locked Minecraft version and Fabric, and a dependency that requires a different exact release blocks the plan.
+- Unpinned discovery is stable-only, so a pin is the only way to take a beta. `skills` (Pufferfish's Skills) is the one deliberate exception: Skill Tree requires it and no stable 26.2 Fabric build is listed. A pin is not a compatibility guarantee; check the version in the plan output.
 
 ## The lock
 
@@ -114,9 +116,9 @@ python3 tools/build.py upstream                            # optional; clones mo
 | `upgrade apply` | Under the runtime lock, back up, then publish the plan's server files, the `.mrpack`, and finally the lock. Restores the backup if publishing fails. Deletes the plan once it is published. Never starts a server. | `runtime/backups/<stamp>/`, `runtime/mods/`, `runtime/config/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh`, `runemind-<version>.mrpack`, `pack/mods.lock.json`, `downloads/`; deletes `plan.json` |
 | `upgrade rollback <backup> [--world]` | Under the runtime lock, restore the files from a backup taken by `apply`. The world is replaced only with `--world`, and the live one is moved aside, not deleted. | The same files as `apply`; with `--world`, `runtime/<world>/` and `runtime/displaced/<stamp>/` |
 | `build` | Export a Prism-importable `.mrpack` from the lock. It is derived and regenerable, so it takes no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
-| `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves everything fresh (no pins kept) and reports every blocker in one pass (Java, vanilla server, Fabric, every mod and dependency), or the changes if none. | `downloads/` only |
+| `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves everything fresh (no locked pins kept; manifest pins still apply, so a pin made for the old version blocks) and reports every blocker in one pass (Java, vanilla server, Fabric, every mod and dependency), or the changes if none. | `downloads/` only |
 | `install` | Under the runtime lock, verify Java, every installed mod JAR, and the launcher, then add what is missing, deploy config and `server.properties`, and write `serve.sh`. Takes no backup. Never overwrites or removes unmanaged or hand-changed JARs. | `runtime/mods/`, `runtime/config/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
-| `upstream` | Clone each locked mod's source repository into `upstream/<slug>` if that folder is missing. Never checks out, fetches, or stages. | `upstream/` |
+| `upstream` | Clone each locked mod's source repository (any HTTPS URL, with submodules) into `upstream/<slug>` if that folder is missing. Never checks out, fetches, or stages. | `upstream/` |
 
 The target Minecraft, loader, and Java live in `pack/mods.lock.json`. Moving them is a reviewed change that should follow a passing `check`.
 
@@ -159,7 +161,7 @@ Changes to the server target go through a saved plan: plan, review, apply, then 
 
 > User `minecraft`, in `/var/lib/runemind/project`:
 
-1. Optionally edit `pack/mods.json` to add or remove root mods.
+1. Optionally edit `pack/mods.json` to add or remove root mods, or to change a pin.
 2. `python3 tools/build.py upgrade plan [--refresh] [--loader V] [--installer V]`. It resolves against Modrinth, Fabric, and Mojang, prints the diff and every file `apply` would write or remove, and saves the candidate lock to `/var/lib/runemind/plan.json`. It changes no lock, runtime, or server.
 3. Review the output. Example for the loader move: `upgrade plan --loader 0.19.5`.
 4. Stop the server yourself.
@@ -171,13 +173,13 @@ What a plan does:
 
 - **Keeps by default.** Locked mod releases, the loader, the installer, and the launcher stay as they are. Only new roots and their new dependencies get the newest stable release.
 - **Prunes.** A root removed from `pack/mods.json`, and any dependency no longer reachable from the roots, drops out.
-- **`--refresh`** re-resolves every mod to its newest stable release. It is all-or-nothing.
+- **`--refresh`** re-resolves every mod to its newest stable release. It is all-or-nothing, and manifest pins are kept.
 - **`--loader V` / `--installer V`** rebuild the launcher for that version. Mods stay as locked.
-- **Blocks** when a dependency pins a release that disagrees with a locked pin (the message points at `--refresh`), when two dependencies pin different releases, when a mod has no stable Fabric release for the locked Minecraft version, or when the runtime holds an unmanaged or hand-changed JAR. Every resolver blocker is listed in one pass.
+- **Blocks** when a dependency pins a release that disagrees with a locked or manifest pin (the message points at `--refresh`, which drops only locked pins), when two dependencies pin different releases, when a pinned release is not for that project, the locked Minecraft version, and Fabric, when a mod has no stable Fabric release for the locked Minecraft version, or when the runtime holds an unmanaged or hand-changed JAR. Every resolver blocker is listed in one pass.
 - **Diff** lists changed Minecraft, Java, loader, installer, server, and launcher (file name and short SHA-1), and every mod whose release, file hash, or client/server placement changed.
 - **No changes:** exit 0 and no plan is written. An earlier `plan.json` is left alone.
 - **One pending plan.** Each plan with changes overwrites `plan.json`. The plan records the SHA-256 of the current lock and of `pack/mods.json`, `pack/server.properties`, and `pack/config/`, so `apply` refuses a plan made from older files. A successful `apply` deletes the plan; a failed one keeps it for a retry, because the lock was not promoted.
-- **Not checked:** Fabric `depends` version ranges. Modrinth names projects, not ranges, so a kept pin can still fail at launch (for example, a new mod that needs a newer Spell Engine). Smoke-test, or use `--refresh`.
+- **Not checked:** Fabric `depends` version ranges. Modrinth names projects, not ranges, so a kept or pinned release can still fail at launch (for example, a new mod that needs a newer Spell Engine). Smoke-test, or use `--refresh`.
 
 What `apply` does, all under the runtime lock:
 
@@ -234,13 +236,13 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ## Upstream sources
 
-`upstream/<slug>` holds a plain clone of each mod's source, on the repository's default branch. It is for reading and is **not pinned**: the tooling never checks out, fetches, or updates it. When you need the code for a release, check it out yourself:
+`upstream/<slug>` holds a plain clone of each mod's source, on the repository's default branch, with submodules. It is for reading and is **not pinned**: the tooling never checks out, fetches, or updates it. When you need the code for a release, check it out yourself:
 
 ```sh
 git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 ```
 
-`upstream` finds each repository from the Modrinth project's source link, which must be a GitHub URL. To override it, or to record which commit a release was built from, add an entry to `pack/sources.json`, keyed `<slug>@<version_id>`:
+`upstream` finds each repository from the Modrinth project's source link, which must be an HTTPS clone URL on any host (GitHub, GitLab, and so on). A link that is not directly clonable, such as a `/tree/...` page, needs a `sources.json` override. Existing folders are skipped, so delete a partial clone before re-running. To override a link, or to record which commit a release was built from, add an entry to `pack/sources.json`, keyed `<slug>@<version_id>`:
 
 ```json
 "slug@version_id": {
@@ -265,11 +267,10 @@ git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 ## Open items
 
 - `upgrade apply` and `upgrade rollback` are unverified until the first real run and smoke test.
-- The first live contact is `python3 tools/build.py check 26.2 0.19.3` (pass the loader; without it `check` targets the newest stable loader). Unverified shapes: Modrinth's per-version `environment` (v2 versus v3 docs disagree) and the project `license` (object in the lock, a plain SPDX string in some docs), plus the Fabric meta responses.
-- The `archers` and `distanthorizons` slugs in `pack/mods.json` are unverified until the first `upgrade plan`. Distant Horizons is also blocked if its 26.2 build is not a `release` channel on Modrinth; pre-release support is out of scope.
+- Pufferfish's Skills is pinned to a beta (`GxnNQdFo`). Check Skill Tree's `puffish_skills` range in its `fabric.mod.json`, and smoke-test opening the skill screen from a client on the dedicated server (an upstream issue reports an empty screen on multiplayer).
 - If `runtime/mods` holds hand-copied JARs from the earlier migration, `upgrade plan` blocks on them as unmanaged unless they match the target bytes.
-- Fabric `depends` ranges are not parsed. Spot-check Distant Horizons' `fabric.mod.json` against the target loader by hand.
-- A mod without a GitHub source link on Modrinth needs a `sources.json` override before `upstream` can clone it.
+- Fabric `depends` ranges are not parsed. Spot-check Distant Horizons' and Skill Tree's `fabric.mod.json` against the target loader by hand.
+- A mod whose Modrinth source link is missing, not HTTPS, or not directly clonable needs a `sources.json` override before `upstream` can clone it.
 - The Fabric launcher fetches the vanilla server and its libraries on first run. Neither is verified or pre-staged.
 - `runtime/.fabric` (the launcher's cache) is neither in the lock nor in backups, so a loader rollback can leave new-loader state behind. Before the separate loader move, record `du -sh runtime/.fabric` and `ls -la runtime`, then decide whether to snapshot it.
 - Third-party guides document a 26.3 launcher (loader 0.19.5, installer 1.1.2). The lock stays on 26.2.
@@ -279,4 +280,4 @@ git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 - A Minecraft world directory is assumed to contain `level.dat`; confirm on the live world.
 - The Gradle toolchain for `mod/` is not set up.
 - Datapack deployment is not implemented.
-- Per-slug refresh and pre-release support are out of scope for now.
+- Per-slug refresh and general pre-release support are out of scope; the only beta is the explicit `skills` pin.

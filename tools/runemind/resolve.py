@@ -28,7 +28,7 @@ class Resolver:
 
     def __init__(self, minecraft, pins, blockers):
         self.minecraft = minecraft
-        self.pins = pins    # project id -> version id kept from the lock
+        self.pins = pins    # slug -> version id, from the manifest and the lock
         self.blockers = blockers
         self.projects = {}  # id or slug -> project
         self.picked = {}    # project id -> (project, version)
@@ -42,10 +42,10 @@ class Resolver:
     def add(self, identifier, pinned=None):
         project = self.project(identifier)
         chosen = self.picked.get(project["id"])
-        current = chosen[1]["id"] if chosen else self.pins.get(project["id"])
+        current = chosen[1]["id"] if chosen else self.pins.get(project["slug"])
         require(
             not (pinned and current and pinned != current),
-            f"Conflicting pins for {project['slug']}: {pinned} vs {current}. --refresh drops locked pins.",
+            f"Conflicting pins for {project['slug']}: {pinned} vs {current}. --refresh drops locked pins, not manifest pins.",
         )
         if chosen:
             return
@@ -140,14 +140,14 @@ def lock_entry(project, version):
         "file": jar,
     }
 
-def roots():
-    """Return the root mod slugs from the pack manifest."""
-    return read_json(MANIFEST)["roots"]
+def mods(minecraft, locked, blockers):
+    """Resolve the root mods into lock entries, recording blockers. Writes nothing.
 
-def mods(minecraft, pins, blockers):
-    """Resolve the root mods into lock entries, recording blockers. Writes nothing."""
-    resolver = Resolver(minecraft, pins, blockers)
-    for slug in roots():
+    A manifest pin beats a locked pin for the same mod, and is the only way to select a non-stable release.
+    """
+    manifest = read_json(MANIFEST)
+    resolver = Resolver(minecraft, {**locked, **manifest.get("pins", {})}, blockers)
+    for slug in manifest["roots"]:
         blockers.catch(resolver.add, slug)
     resolver.check_conflicts()
 
@@ -170,6 +170,7 @@ def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False)
 
     A base lock for the same Minecraft version keeps its mod releases (unless refresh)
     and, when loader and installer are unchanged, its launcher. Without one, everything is new.
+    Manifest pins apply either way.
     """
     blockers = Blockers()
     loader = blockers.catch(fabric.loader, minecraft, loader)
@@ -180,7 +181,7 @@ def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False)
             launcher = base["launcher"]
         else:
             launcher = blockers.catch(fabric.launcher, minecraft, loader, installer)
-    pins = {e["project_id"]: e["version_id"] for e in base["mods"]} if base and not refresh else {}
+    locked = {e["slug"]: e["version_id"] for e in base["mods"]} if base and not refresh else {}
     parts = {
         "minecraft": minecraft,
         "java": toolchain,
@@ -188,7 +189,7 @@ def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False)
         "installer": installer,
         "server": blockers.catch(server_jar, minecraft, toolchain),
         "launcher": launcher,
-        "mods": mods(minecraft, pins, blockers),
+        "mods": mods(minecraft, locked, blockers),
     }
     document = {key: value for key, value in parts.items() if value is not None}
     if not blockers:

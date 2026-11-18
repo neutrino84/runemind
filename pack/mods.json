@@ -10,6 +10,19 @@
     "cloth-config",
     "player-animation-library",
     "archers",
-    "distanthorizons"
-  ]
+    "distanthorizons",
+    "paladins-and-priests",
+    "wizards",
+    "rogues-and-warriors",
+    "gazebos",
+    "skill-tree",
+    "better-combat",
+    "combat-roll",
+    "arsenal-rpg-series",
+    "armory-rpg-series",
+    "village-taverns"
+  ],
+  "pins": {
+    "skills": "GxnNQdFo"
+  }
 }
