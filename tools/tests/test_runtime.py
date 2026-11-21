@@ -20,9 +20,9 @@ class RuntimeTest(ProjectTest):
         self.base = self.make_lock()
         runtime.install()
 
-    def propose(self, *roots):
-        """Save a plan for the roots, publishing nothing."""
-        self.manifest(*roots)
+    def propose(self, *roots, **options):
+        """Save a plan for the manifest (roots, and any resource packs or pins), publishing nothing."""
+        self.manifest(*roots, **options)
         self.assertEqual(plan.create(), 0)
 
     def jars(self):
@@ -79,6 +79,30 @@ class RuntimeTest(ProjectTest):
         with zipfile.ZipFile(self.root / "pack.mrpack") as archive:
             index = json.loads(archive.read("modrinth.index.json"))
         self.assertEqual(sorted(entry["path"] for entry in index["files"]), ["mods/a-1.0.jar", "mods/b-1.0.jar"])
+
+    def test_a_resource_pack_publishes_only_the_mrpack_and_the_lock(self):
+        self.net.release("faithful", "26.2", pack=True, filename="Faithful 32x - 26.2.zip")
+        self.propose("a", resourcepacks=["faithful"])
+        self.assertEqual(list(plan.changes(self.base, plan.read(plan.PLAN))), [self.root / "pack.mrpack", lock.LOCK_FILE])
+
+        plan.apply(plan.PLAN)
+        self.assertEqual(versions(lock.read(), "resourcepacks"), {"faithful": "26.2"})
+        self.assertEqual(self.jars(), ["a-1.0.jar"])
+        self.assertFalse(list(self.runtime.rglob("*.zip")))
+        self.assertFalse([url for url in self.net.requests if url.endswith(".zip")])
+        with zipfile.ZipFile(self.root / "pack.mrpack") as archive:
+            self.assertFalse([name for name in archive.namelist() if name.endswith(".zip")])
+            index = json.loads(archive.read("modrinth.index.json"))
+        (pack,) = [entry for entry in index["files"] if entry["path"].startswith("resourcepacks/")]
+        self.assertEqual(pack["path"], "resourcepacks/Faithful 32x - 26.2.zip")
+        self.assertEqual(pack["downloads"], ["https://cdn.test/Faithful%2032x%20-%2026.2.zip"])
+        self.assertEqual(pack["env"], {"client": "required", "server": "unsupported"})
+        self.assertEqual(sorted(pack["hashes"]), ["sha1", "sha512"])
+        self.assertIsInstance(pack["fileSize"], int)
+
+        before = self.output.getvalue()
+        runtime.install()
+        self.assertEqual(self.output.getvalue(), before + "Server files installed. No server was started.\n")
 
     def test_apply_backs_up_what_it_touches_but_not_the_runtime_lock(self):
         self.add_b()

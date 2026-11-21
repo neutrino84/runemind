@@ -5,13 +5,25 @@ import subprocess
 from . import MODRINTH_API, SOURCE_PINS, UPSTREAM, PackError, files, require
 
 def overrides():
-    return files.read_json(SOURCE_PINS) if SOURCE_PINS.exists() else {}
+    reviewed = files.read_json(SOURCE_PINS) if SOURCE_PINS.exists() else {}
+    require(isinstance(reviewed, dict), "sources.json must contain an object.")
+    return reviewed
 
 def repository(entry, reviewed):
-    """Return the clone URL: the override for this exact release, else the Modrinth source link."""
-    pin = reviewed.get(f"{entry['slug']}@{entry['version_id']}")
-    url = pin["repository"] if pin else files.get_json(MODRINTH_API + "project/" + entry["project_id"]).get("source_url")
-    require((url or "").startswith("https://"), f"Not an HTTPS repository URL: {url!r}")
+    """Return the HTTPS clone URL, or None if there is neither an override nor a source link."""
+    release_key = f"{entry['slug']}@{entry['version_id']}"
+    if release_key in reviewed:
+        override = reviewed[release_key]
+        require(
+            isinstance(override, dict) and "repository" in override,
+            f"Missing repository in sources.json override: {release_key}",
+        )
+        url = override["repository"]
+    else:
+        url = files.get_json(MODRINTH_API + "project/" + entry["project_id"]).get("source_url")
+        if url in (None, ""):
+            return None
+    require(isinstance(url, str) and url.startswith("https://"), f"Not an HTTPS repository URL: {url!r}")
     return url
 
 def clone(url, folder):
@@ -28,17 +40,22 @@ def clone(url, folder):
         raise PackError(f"Cannot run git: {error}") from error
 
 def clone_missing(entries):
-    """Clone each mod into upstream/<slug>. Existing folders are never touched."""
+    """Clone mods with source URLs into upstream/<slug>. Existing folders are never touched."""
     reviewed = overrides()
     failures = []
     for entry in entries:
-        folder = UPSTREAM / entry["slug"]
+        slug = entry["slug"]
+        folder = UPSTREAM / slug
         if folder.exists():
-            print(f"{entry['slug']}: already present")
+            print(f"{slug}: already present")
             continue
         try:
-            clone(repository(entry, reviewed), folder)
-            print(f"{entry['slug']}: cloned")
+            url = repository(entry, reviewed)
+            if url is None:
+                print(f"{slug}: skipped (no Modrinth source link)")
+                continue
+            clone(url, folder)
+            print(f"{slug}: cloned")
         except PackError as error:
-            failures.append(f"  - {entry['slug']}: {error}")
+            failures.append(f"  - {slug}: {error}")
     require(not failures, "Not cloned:\n" + "\n".join(failures))

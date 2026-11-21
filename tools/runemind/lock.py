@@ -3,39 +3,44 @@ import hashlib
 import json
 import re
 
-from . import HASHES, LOCK_FILE, files, require
+from . import HASHES, KINDS, LOCK_FILE, MOD, RESOURCE_PACK, files, require
 
-SAFE_JAR_NAME = re.compile(r"[\w.+-]+\.jar")
+WORD = r"[\w.+\-\[\]]+"
+SAFE_NAMES = {
+    suffix: re.compile(rf"{WORD}(?: {WORD})*{re.escape(suffix)}")
+    for suffix in (".jar", ".zip")
+}
 
-def validate_file(jar, algorithms):
-    """Check a file record's name and hashes. Return the filename."""
-    name = jar["filename"]
-    require(SAFE_JAR_NAME.fullmatch(name), f"Unsafe or unsupported filename: {name}")
+def validate_file(file, suffix, algorithms):
+    """Check a file record's name against the suffix its destination requires, and its hashes. Return the filename."""
+    name = file["filename"]
+    require(SAFE_NAMES[suffix].fullmatch(name), f"Unsafe or unsupported filename: {name}")
     for algorithm in algorithms:
         length = hashlib.new(algorithm).digest_size * 2
         require(
-            re.fullmatch(rf"[0-9a-f]{{{length}}}", jar["hashes"].get(algorithm, "")),
+            re.fullmatch(rf"[0-9a-f]{{{length}}}", file["hashes"].get(algorithm, "")),
             f"Missing or invalid {algorithm}: {name}",
         )
     return name
 
 def validate(document):
-    """Check the whole lock document: Fabric installer, server artifacts, then every mod."""
+    """Check the whole lock document: Fabric installer, server artifacts, then every mod and resource pack."""
     require(document["installer"], "No Fabric installer version.")
     for artifact in ("server", "launcher"):
-        validate_file(document[artifact], ("sha1",))
+        validate_file(document[artifact], ".jar", ("sha1",))
 
-    entries = document["mods"]
-    require(entries, "Mod lock is empty.")
-    names, projects = set(), set()
+    require(document["mods"], "Mod lock is empty.")
+    projects = set()
 
-    for entry in entries:
-        name = validate_file(entry["file"], HASHES)
-        require(name.casefold() not in names, f"Duplicate filename: {name}")
-        require(entry["project_id"] not in projects, f"Duplicate project: {entry['slug']}")
-        names.add(name.casefold())
-        projects.add(entry["project_id"])
-        require(entry["client"] or entry["server"], f"No placement: {name}")
+    for kind in KINDS:
+        names = set()  # filenames collide per destination folder
+        for entry in document[kind.section]:
+            name = validate_file(entry["file"], kind.suffix, HASHES)
+            require(name.casefold() not in names, f"Duplicate filename: {name}")
+            require(entry["project_id"] not in projects, f"Duplicate project: {entry['slug']}")
+            names.add(name.casefold())
+            projects.add(entry["project_id"])
+            require(entry["client"] or entry["server"], f"No placement: {name}")
 
 def read():
     """Return the validated lock document."""
@@ -66,6 +71,30 @@ def summary(entry):
     where = "+".join(side for side in ("client", "server") if entry[side])
     return f"{entry['version']} ({entry['file']['hashes']['sha1'][:8]}, {where})"
 
+def pack_summary(entry):
+    """A locked resource pack as reviewed: release, Modrinth version ID, and file. Packs are always client-only."""
+    return f"{entry['version']} [{entry['version_id']}] {label(entry['file'])}"
+
+def pack_release(entry):
+    """What makes a resource pack change: its version ID, since Modrinth repeats version numbers, and the file fields the .mrpack indexes."""
+    file = entry["file"]
+    return entry["version_id"], file["filename"], file["url"], file["size"], file["hashes"]
+
+def section_diff(before, after, section, summarize, release):
+    """Added, removed, and changed entries of one lock list. An entry changed when its release value did."""
+    old = {e["slug"]: e for e in before[section]}
+    new = {e["slug"]: e for e in after[section]}
+    lines = []
+    for slug in sorted(old.keys() | new.keys()):
+        a, b = old.get(slug), new.get(slug)
+        if a is None:
+            lines.append(f"+ added    {slug} {summarize(b)}")
+        elif b is None:
+            lines.append(f"- removed  {slug} {summarize(a)}")
+        elif release(a) != release(b):
+            lines.append(f"~ changed  {slug} {summarize(a)} -> {summarize(b)}")
+    return lines
+
 def diff(before, after):
     """Human-readable changes between two complete lock documents."""
     lines = []
@@ -74,14 +103,6 @@ def diff(before, after):
         if old != new:
             lines.append(f"~ changed  {key} {old} -> {new}")
 
-    old = {e["slug"]: e for e in before["mods"]}
-    new = {e["slug"]: e for e in after["mods"]}
-    for slug in sorted(old.keys() | new.keys()):
-        a, b = old.get(slug), new.get(slug)
-        if a is None:
-            lines.append(f"+ added    {slug} {summary(b)}")
-        elif b is None:
-            lines.append(f"- removed  {slug} {summary(a)}")
-        elif summary(a) != summary(b):
-            lines.append(f"~ changed  {slug} {summary(a)} -> {summary(b)}")
+    lines += section_diff(before, after, MOD.section, summary, summary)
+    lines += section_diff(before, after, RESOURCE_PACK.section, pack_summary, pack_release)
     return lines

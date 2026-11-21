@@ -13,5 +13,11 @@
     "repository": "https://github.com/malte0811/FerriteCore",
     "commit": "0cef1f2add1f1329aa6e690e8e292acd625c5c6d",
     "evidence": "Upstream Build 9.0.0 commit and associated CI build"
+  },
+  "mru@YQCP346A": {
+    "repository": "https://github.com/IMB11-Mods/JavaEditionMods"
+  },
+  "sound@kv2RxMQu": {
+    "repository": "https://github.com/IMB11-Mods/JavaEditionMods"
   }
 }

@@ -20,9 +20,34 @@
     "combat-roll",
     "arsenal-rpg-series",
     "armory-rpg-series",
-    "village-taverns"
+    "village-taverns",
+    "rei",
+    "betternether",
+    "lootr",
+    "xaeros-world-map",
+    "xaeros-minimap",
+    "open-parties-and-claims",
+    "controlling",
+    "ct-overhaul-village",
+    "universal-graves",
+    "waystones",
+    "guard-villagers-(fabricquilt)",
+    "towns-and-towers",
+    "immersive-aircraft",
+    "sound",
+    "rpg-hud",
+    "fallingleaves",
+    "particle-effects",
+    "illager-invasion",
+    "item-blocker"
+  ],
+  "resourcepacks": [
+    "ancient-panorama",
+    "stoneborn"
   ],
   "pins": {
-    "skills": "GxnNQdFo"
+    "skills": "GxnNQdFo",
+    "open-parties-and-claims": "Z5TkbNzv",
+    "sound": "kv2RxMQu"
   }
 }

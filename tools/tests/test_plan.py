@@ -1,4 +1,4 @@
-"""Saved plans and the reviewable diff behind them."""
+"""Saved plans, lock validation, and the reviewable diff behind them."""
 import copy
 
 from runemind import PackError, lock, plan
@@ -17,6 +17,21 @@ class PlanTest(ProjectTest):
         self.net.release("b", "1.0")
         self.manifest("a", "b")
         self.assertEqual(plan.create(), 0)
+
+    def with_pack(self):
+        """The base lock plus resource pack p."""
+        self.net.release("p", "1.0", pack=True)
+        self.manifest("a", resourcepacks=["p"])
+        document, blockers = self.candidate(self.base)
+        self.assertFalse(blockers)
+        return document
+
+    def assert_rejected(self, document, section, filename):
+        """Validation refuses the document once the section's first file has this name."""
+        renamed = copy.deepcopy(document)
+        renamed[section][0]["file"]["filename"] = filename
+        with self.assertRaisesRegex(PackError, "Unsafe or unsupported filename"):
+            lock.validate(renamed)
 
     def test_without_changes_no_plan_is_written(self):
         self.assertEqual(plan.create(), 0)
@@ -77,3 +92,61 @@ class PlanTest(ProjectTest):
         after["launcher"]["hashes"]["sha1"] = "0" * 40
         (line,) = lock.diff(self.base, after)
         self.assertIn("(00000000)", line)
+
+    def test_diff_lists_added_and_removed_resource_packs(self):
+        document = self.with_pack()
+        (line,) = lock.diff(self.base, document)
+        self.assertRegex(line, r"^\+ added    p 1\.0 \[p-1\.0\] p-1\.0\.zip \(\w{8}\)$")
+        (line,) = lock.diff(document, self.base)
+        self.assertTrue(line.startswith("- removed  p 1.0 [p-1.0]"))
+
+    def test_diff_shows_a_pack_pin_moving_to_a_release_with_the_same_label(self):
+        self.net.release("p", "1.0", pack=True, version_id="first")
+        self.net.release("p", "1.0", pack=True, version_id="second")
+        self.manifest("a", resourcepacks=["p"], pins={"p": "first"})
+        before, _ = self.candidate()
+        self.manifest("a", resourcepacks=["p"], pins={"p": "second"})
+        after, blockers = self.candidate(before)
+        self.assertFalse(blockers)
+        self.assertEqual(lock.diff(before, copy.deepcopy(before)), [])
+        (line,) = lock.diff(before, after)
+        self.assertIn("[first]", line)
+        self.assertIn("[second]", line)
+
+    def test_a_file_needs_the_suffix_of_its_destination(self):
+        document = self.with_pack()
+        self.assert_rejected(document, "mods", "a-1.0.zip")
+        self.assert_rejected(document, "resourcepacks", "p-1.0.jar")
+        for artifact in ("server", "launcher"):
+            with self.subTest(artifact=artifact):
+                renamed = copy.deepcopy(document)
+                renamed[artifact]["filename"] = f"{artifact}.zip"
+                with self.assertRaisesRegex(PackError, "Unsafe or unsupported filename"):
+                    lock.validate(renamed)
+
+    def test_filenames_allow_single_interior_spaces(self):
+        document = self.with_pack()
+        document["mods"][0]["file"]["filename"] = "[26.2][Fabric] RPG-HUD-3.13.jar"
+        document["resourcepacks"][0]["file"]["filename"] = "Faithful 32x - 26.2.zip"
+        lock.validate(document)
+        for section, suffix in (("mods", ".jar"), ("resourcepacks", ".zip")):
+            for stem in (" p", "p ", "p  q", "dir/p", "../p"):
+                filename = stem + suffix
+                with self.subTest(section=section, filename=filename):
+                    self.assert_rejected(document, section, filename)
+
+    def test_filenames_collide_case_insensitively_within_a_destination(self):
+        document = self.with_pack()
+        twin = copy.deepcopy(document["resourcepacks"][0])
+        twin.update(slug="q", project_id="id-q")
+        document["resourcepacks"][0]["file"]["filename"] = "Pack.zip"
+        twin["file"]["filename"] = "pack.zip"
+        document["resourcepacks"].append(twin)
+        with self.assertRaisesRegex(PackError, "Duplicate filename"):
+            lock.validate(document)
+
+    def test_a_project_cannot_be_locked_as_both_a_mod_and_a_resource_pack(self):
+        document = self.with_pack()
+        document["resourcepacks"][0]["project_id"] = document["mods"][0]["project_id"]
+        with self.assertRaisesRegex(PackError, "Duplicate project"):
+            lock.validate(document)

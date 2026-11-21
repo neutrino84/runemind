@@ -3,15 +3,15 @@ import io
 import json
 import zipfile
 
-from . import HASHES, OUTPUT, PACK_CONFIG, PACK_VERSION, files, lock
+from . import HASHES, KINDS, OUTPUT, PACK_CONFIG, PACK_VERSION, files, lock
 
-def index_file(entry):
-    jar = entry["file"]
+def index_file(kind, entry):
+    file = entry["file"]
     return {
-        "path": "mods/" + jar["filename"],
-        "hashes": {algorithm: jar["hashes"][algorithm] for algorithm in HASHES},
-        "downloads": [jar["url"]],
-        "fileSize": jar["size"],
+        "path": f"{kind.section}/{file['filename']}",
+        "hashes": {algorithm: file["hashes"][algorithm] for algorithm in HASHES},
+        "downloads": [file["url"]],
+        "fileSize": file["size"],
         "env": {
             "client": "required" if entry["client"] else "unsupported",
             "server": "required" if entry["server"] else "unsupported",
@@ -19,14 +19,14 @@ def index_file(entry):
     }
 
 def archive(pack):
-    """The .mrpack bytes for a lock document, with pack/config as overrides."""
+    """The .mrpack bytes for a lock document, with pack/config as overrides. Mods and resource packs are indexed for download, never embedded."""
     index = {
         "formatVersion": 1,
         "game": "minecraft",
         "versionId": PACK_VERSION,
         "name": "Runemind",
         "dependencies": {"minecraft": pack["minecraft"], "fabric-loader": pack["loader"]},
-        "files": [index_file(entry) for entry in pack["mods"]],
+        "files": [index_file(kind, entry) for kind in KINDS for entry in pack[kind.section]],
     }
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zipped:

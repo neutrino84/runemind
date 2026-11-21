@@ -7,6 +7,7 @@ import pkgutil
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -14,8 +15,6 @@ import runemind
 from runemind import FABRIC_META, HASHES, MODRINTH_API, MOJANG_MANIFEST, files, lock, resolve
 
 TOOLCHAIN = "temurin-test"
-
-# Every runemind module that binds one of these names gets it rebound into the temporary tree.
 MODULES = [runemind] + [importlib.import_module(f"runemind.{info.name}") for info in pkgutil.iter_modules(runemind.__path__)]
 PATHS = {
     "BASE": "",
@@ -38,17 +37,17 @@ PATHS = {
     "OUTPUT": "pack.mrpack",
 }
 
-def versions(document):
-    """Map slug -> version number for the mods in a lock document."""
-    return {entry["slug"]: entry["version"] for entry in document["mods"]}
+def versions(document, section="mods"):
+    """Map slug -> version number for a lock list: the mods, unless another section is named."""
+    return {entry["slug"]: entry["version"] for entry in document[section]}
 
-def dependency(target):
-    """A required dependency on 'slug', or on one release of it with 'slug@number'."""
+def dependency(target, dependency_type="required"):
+    """A dependency on 'slug', or on one release of it with 'slug@number'. Required unless another type is given."""
     slug, _, number = target.partition("@")
     return {
         "project_id": f"id-{slug}",
         "version_id": f"{slug}-{number}" if number else None,
-        "dependency_type": "required",
+        "dependency_type": dependency_type,
     }
 
 class Network:
@@ -84,33 +83,50 @@ class Network:
             for installer in installers:
                 self.routes[f"{meta}loader/26.2/{loader}/{installer}/server/jar"] = f"launcher {loader} {installer}".encode()
 
-    def project(self, slug):
+    def project(self, slug, project_type="mod"):
         """Create a project with no releases, unless it exists."""
         if slug not in self.releases:
             self.releases[slug] = []
-            document = {"id": f"id-{slug}", "slug": slug, "license": {"id": "MIT", "name": "MIT License", "url": None}}
+            document = {
+                "id": f"id-{slug}",
+                "slug": slug,
+                "project_type": project_type,
+                "license": {"id": "MIT", "name": "MIT License", "url": None},
+            }
             self.respond(MODRINTH_API + "project/" + slug, document)
             self.respond(MODRINTH_API + f"project/id-{slug}", document)
             self.respond(MODRINTH_API + f"project/id-{slug}/version", [])
 
-    def release(self, slug, number, requires=(), kind="release", published="2026-01-01"):
-        """Publish a Fabric 26.2 release and serve its JAR. A requirement is 'slug', or 'slug@number' to pin one release."""
-        self.project(slug)
+    def release(
+        self, slug, number, requires=(), kind="release", published="2026-01-01",
+        *, pack=False, filename=None, version_id=None, game_versions=("26.2",), incompatible=(),
+    ):
+        """Publish a release of a Fabric mod, or of a resource pack with pack=True, and serve its JAR.
+
+        A requirement is 'slug', or 'slug@number' to pin one release. A pack's ZIP is deliberately not
+        served, so any attempt to download it fails the test; its metadata mirrors a live pack (environment unknown).
+        """
+        self.project(slug, "resourcepack" if pack else "mod")
         content = f"{slug} {number}".encode("utf-8")
-        url = f"https://cdn.test/{slug}-{number}.jar"
-        self.routes[url] = content
+        filename = filename or f"{slug}-{number}{'.zip' if pack else '.jar'}"
+        url = "https://cdn.test/" + urllib.parse.quote(filename)
+        if not pack:
+            self.routes[url] = content
         version = {
-            "id": f"{slug}-{number}",
+            "id": version_id or f"{slug}-{number}",
             "project_id": f"id-{slug}",
             "version_number": number,
-            "game_versions": ["26.2"],
-            "loaders": ["fabric"],
+            "game_versions": list(game_versions),
+            "loaders": ["minecraft"] if pack else ["fabric"],
             "version_type": kind,
             "date_published": published,
-            "environment": "client_and_server",
-            "dependencies": [dependency(target) for target in requires],
+            "environment": "unknown" if pack else "client_and_server",
+            "dependencies": (
+                [dependency(target) for target in requires]
+                + [dependency(target, "incompatible") for target in incompatible]
+            ),
             "files": [{
-                "filename": f"{slug}-{number}.jar",
+                "filename": filename,
                 "url": url,
                 "primary": True,
                 "size": len(content),
@@ -152,9 +168,12 @@ class ProjectTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def manifest(self, *roots, pins=None):
-        """Write the manifest: root slugs, and optionally a slug -> version id pin map."""
-        (self.root / "pack/mods.json").write_text(json.dumps({"roots": roots, "pins": pins or {}}))
+    def manifest(self, *roots, resourcepacks=(), pins=None):
+        """Write the manifest: root slugs, optional resource pack slugs (the key is omitted without any), and an optional slug -> version id pin map."""
+        manifest = {"roots": roots, "pins": pins or {}}
+        if resourcepacks:
+            manifest["resourcepacks"] = resourcepacks
+        (self.root / "pack/mods.json").write_text(json.dumps(manifest))
 
     def make_lock(self):
         """Create the lock for Minecraft 26.2 with loader 0.19.3, and return it."""

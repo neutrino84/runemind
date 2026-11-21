@@ -1,5 +1,6 @@
 """Errors, paths, endpoints, and Runemind's placement policy."""
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 class PackError(Exception):
     """An expected failure, reported without a traceback."""
@@ -61,3 +62,16 @@ ENVIRONMENTS = {
     "client_or_server": (True, True),
     "client_or_server_prefers_both": (True, True),
 }
+
+
+class Kind(NamedTuple):
+    """A kind of locked file: which Modrinth releases fit it, what its files are called, and where it goes."""
+    section: str      # lock list, and the .mrpack folder
+    project_type: str # Modrinth project_type
+    loader: str       # Modrinth loader tag
+    suffix: str       # required file name suffix
+    fixed_placement: Optional[tuple]  # (client, server); None reads the release's environment
+
+MOD = Kind("mods", "mod", "fabric", ".jar", None)
+RESOURCE_PACK = Kind("resourcepacks", "resourcepack", "minecraft", ".zip", (True, False))
+KINDS = (MOD, RESOURCE_PACK)

@@ -1,10 +1,10 @@
-"""Resolve the server target and Fabric mod releases into a lock document."""
+"""Resolve the server target, Fabric mod releases, and resource pack releases into a lock document."""
 import json
 import urllib.parse
 
 from . import (
-    ENVIRONMENTS, LOCK_FILE, MANIFEST, MODRINTH_API, PackError,
-    fabric, java, lock, mojang, require,
+    ENVIRONMENTS, KINDS, LOCK_FILE, MANIFEST, MOD, MODRINTH_API, RESOURCE_PACK,
+    PackError, fabric, java, lock, mojang, require,
 )
 from .files import get_json, read_json
 
@@ -24,7 +24,7 @@ class Blockers(list):
         return "\n".join(f"  - {text}" for text in dict.fromkeys(self))
 
 class Resolver:
-    """Walks the root mods and their required dependencies, picking one release each."""
+    """Walks the root mods and resource packs and their required dependencies, picking one release each."""
 
     def __init__(self, minecraft, pins, blockers):
         self.minecraft = minecraft
@@ -39,8 +39,13 @@ class Resolver:
             self.projects[identifier] = self.projects[project["id"]] = project
         return self.projects[identifier]
 
-    def add(self, identifier, pinned=None):
+    def add(self, kind, identifier, pinned=None, requirer="pack/mods.json"):
+        """Pick one release of the project as the given kind. The requirer is named if the project is another kind."""
         project = self.project(identifier)
+        require(
+            project["project_type"] == kind.project_type,
+            f"{requirer} needs {project['slug']} as a {kind.project_type}, but it is a {project['project_type']}.",
+        )
         chosen = self.picked.get(project["id"])
         current = chosen[1]["id"] if chosen else self.pins.get(project["slug"])
         require(
@@ -53,27 +58,27 @@ class Resolver:
         wanted = pinned or current
         version = (
             get_json(MODRINTH_API + "version/" + wanted)
-            if wanted else latest_release(project, self.minecraft)
+            if wanted else latest_release(kind, project, self.minecraft)
         )
         require(
             version["project_id"] == project["id"]
             and self.minecraft in version["game_versions"]
-            and "fabric" in version["loaders"],
+            and kind.loader in version["loaders"],
             f"Incompatible release: {project['slug']} {version['version_number']}",
         )
         self.picked[project["id"]] = (project, version)
 
         for dependency in version["dependencies"]:
             if dependency["dependency_type"] == "required":
-                self.blockers.catch(self.depend, project, dependency)
+                self.blockers.catch(self.depend, kind, project, dependency)
 
-    def depend(self, project, dependency):
+    def depend(self, kind, project, dependency):
         pin = dependency.get("version_id")
         target = dependency.get("project_id") or (
             pin and get_json(MODRINTH_API + "version/" + pin)["project_id"]
         )
         require(target, f"Unresolved dependency of {project['slug']}.")
-        self.add(target, pin)
+        self.add(kind, target, pin, project["slug"])
 
     def check_conflicts(self):
         versions = {version["id"] for _, version in self.picked.values()}
@@ -89,24 +94,25 @@ class Resolver:
                 if clash:
                     self.blockers.append(f"Declared incompatibility: {project['slug']}")
 
-def latest_release(project, minecraft):
+def latest_release(kind, project, minecraft):
     query = urllib.parse.urlencode({
-        "loaders": json.dumps(["fabric"]),
+        "loaders": json.dumps([kind.loader]),
         "game_versions": json.dumps([minecraft]),
         "include_changelog": "false",
     })
     versions = get_json(f"{MODRINTH_API}project/{project['id']}/version?{query}")
     releases = [v for v in versions if v["version_type"] == "release"]
-    require(releases, f"No stable Fabric {minecraft} release: {project['slug']}")
+    require(releases, f"No stable {kind.loader.title()} {minecraft} release: {project['slug']}")
     return max(releases, key=lambda v: v["date_published"])
 
-def runtime_jar(project, version):
-    jars = [
+def primary_file(kind, project, version):
+    """The release's primary file with the kind's suffix, else the first such file."""
+    candidates = [
         f for f in version["files"]
-        if f["filename"].endswith(".jar") and f.get("file_type") not in NON_RUNTIME_FILES
+        if f["filename"].endswith(kind.suffix) and f.get("file_type") not in NON_RUNTIME_FILES
     ]
-    require(jars, f"No runtime JAR: {project['slug']}")
-    return next((f for f in jars if f["primary"]), jars[0])
+    require(candidates, f"No {kind.suffix} file: {project['slug']}")
+    return next((f for f in candidates if f["primary"]), candidates[0])
 
 def placement(project, version):
     """Return (client, server) booleans for where the mod runs."""
@@ -126,9 +132,9 @@ def placement(project, version):
     )
     return ENVIRONMENTS[environment]
 
-def lock_entry(project, version):
-    jar = runtime_jar(project, version)
-    client, server = placement(project, version)
+def lock_entry(kind, project, version):
+    file = primary_file(kind, project, version)
+    client, server = kind.fixed_placement or placement(project, version)
     return {
         "slug": project["slug"],
         "project_id": project["id"],
@@ -137,26 +143,29 @@ def lock_entry(project, version):
         "license": project["license"],
         "client": client,
         "server": server,
-        "file": jar,
+        "file": file,
     }
 
-def mods(minecraft, locked, blockers):
-    """Resolve the root mods into lock entries, recording blockers. Writes nothing.
+def lock_sections(minecraft, locked, blockers):
+    """Resolve the manifest's mods and resource packs into lock entries by lock list, recording blockers. Writes nothing.
 
-    A manifest pin beats a locked pin for the same mod, and is the only way to select a non-stable release.
+    A manifest pin beats a locked pin for the same project, and is the only way to select a non-stable release.
     """
     manifest = read_json(MANIFEST)
     resolver = Resolver(minecraft, {**locked, **manifest.get("pins", {})}, blockers)
-    for slug in manifest["roots"]:
-        blockers.catch(resolver.add, slug)
+    for kind, slugs in ((MOD, manifest["roots"]), (RESOURCE_PACK, manifest.get("resourcepacks", []))):
+        for slug in slugs:
+            blockers.catch(resolver.add, kind, slug)
     resolver.check_conflicts()
 
-    entries = []
+    sections = {kind.section: [] for kind in KINDS}
+    kinds = {kind.project_type: kind for kind in KINDS}  # add() has checked every picked project's type
     for project, version in resolver.picked.values():
-        entry = blockers.catch(lock_entry, project, version)
+        kind = kinds[project["project_type"]]
+        entry = blockers.catch(lock_entry, kind, project, version)
         if entry:
-            entries.append(entry)
-    return sorted(entries, key=lambda entry: entry["slug"])
+            sections[kind.section].append(entry)
+    return {section: sorted(entries, key=lambda entry: entry["slug"]) for section, entries in sections.items()}
 
 def server_jar(minecraft, toolchain):
     """Return the vanilla server record, after checking the pinned Java can run it."""
@@ -168,7 +177,7 @@ def server_jar(minecraft, toolchain):
 def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False):
     """Resolve the whole server target. Return (lock document, blockers); failed parts are absent.
 
-    A base lock for the same Minecraft version keeps its mod releases (unless refresh)
+    A base lock for the same Minecraft version keeps its mod and resource pack releases (unless refresh)
     and, when loader and installer are unchanged, its launcher. Without one, everything is new.
     Manifest pins apply either way.
     """
@@ -181,7 +190,9 @@ def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False)
             launcher = base["launcher"]
         else:
             launcher = blockers.catch(fabric.launcher, minecraft, loader, installer)
-    locked = {e["slug"]: e["version_id"] for e in base["mods"]} if base and not refresh else {}
+    locked = {}
+    if base and not refresh:
+        locked = {e["slug"]: e["version_id"] for kind in KINDS for e in base[kind.section]}
     parts = {
         "minecraft": minecraft,
         "java": toolchain,
@@ -189,7 +200,7 @@ def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False)
         "installer": installer,
         "server": blockers.catch(server_jar, minecraft, toolchain),
         "launcher": launcher,
-        "mods": mods(minecraft, locked, blockers),
+        **lock_sections(minecraft, locked, blockers),
     }
     document = {key: value for key, value in parts.items() if value is not None}
     if not blockers:
@@ -201,6 +212,7 @@ def create_lock(minecraft, loader, toolchain):
     document, blockers = candidate(minecraft, loader, None, toolchain)
     require(not blockers, f"Blocked:\n{blockers}")
     lock.write(document)
-    for entry in document["mods"]:
-        print(entry["slug"], entry["version"])
+    for kind in KINDS:
+        for entry in document[kind.section]:
+            print(entry["slug"], entry["version"])
     print("Created:", LOCK_FILE)
