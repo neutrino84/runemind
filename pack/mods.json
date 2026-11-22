@@ -1,6 +1,7 @@
 {
   "roots": [
     "spell-engine",
+    "iris",
     "krypton",
     "ferrite-core",
     "trinkets-updated",
@@ -24,6 +25,7 @@
     "rei",
     "betternether",
     "lootr",
+    "xcraft_real",
     "xaeros-world-map",
     "xaeros-minimap",
     "open-parties-and-claims",
@@ -32,7 +34,6 @@
     "universal-graves",
     "waystones",
     "guard-villagers-(fabricquilt)",
-    "towns-and-towers",
     "immersive-aircraft",
     "sound",
     "rpg-hud",

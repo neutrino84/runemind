@@ -10,7 +10,8 @@ A Fabric-only RPG modpack for Minecraft **26.2**, with a custom integration mod.
 | Change plan (`upgrade plan`) | Implemented, unverified against the real APIs. Offline tests only. Also previews the files `apply` would write. |
 | Plan apply and rollback (`upgrade apply`, `upgrade rollback`) | Implemented, unverified. Offline tests only. |
 | `.mrpack` export (`build`) | Implemented. Export does not prove installability. |
-| Resource packs (`resourcepacks` in the manifest and lock, `.mrpack` index) | Implemented, unverified. Offline tests only; no Prism import yet. No pack is selected. |
+| Resource packs (`resourcepacks` in the manifest and lock, `.mrpack` index) | Implemented, unverified. Offline tests only; no Prism import yet. |
+| Resource pack default-on (`client-overrides/options.txt` in the `.mrpack`) | Implemented, unverified. No tests yet; no Prism import yet. Fresh imports only. |
 | Move check (`check`) | Implemented, unverified. Read-only; reports every blocker. |
 | Server install (`install`) | Implemented, unverified |
 | Launcher staging and `serve.sh` | Implemented, unverified |
@@ -88,7 +89,7 @@ python3 tools/build.py upstream                            # optional; clones av
 
 ## Resource packs
 
-`pack/mods.json` may also list resource packs by Modrinth slug under an optional `resourcepacks` key. None is selected yet.
+`pack/mods.json` may also list resource packs by Modrinth slug under an optional `resourcepacks` key.
 
 ```json
 { "roots": ["fabric-api", "sodium"], "resourcepacks": ["example-pack"], "pins": {} }
@@ -98,7 +99,10 @@ python3 tools/build.py upstream                            # optional; clones av
 - A pack's required dependencies must be resource packs. A requirement on a mod blocks the plan, naming both projects, even if that mod is already selected. A mod requiring a pack blocks the same way. Declared incompatibilities are checked across mods and packs together.
 - A pack with no stable release for the exact Minecraft version blocks. There is no fallback to an older pack.
 - The file is the release's primary `.zip`, else its first `.zip`. No `file_type` marker is required; published packs may leave it `null`.
-- Packs are client-only and never reach `runtime/`. The `.mrpack` lists each as `resourcepacks/<filename>` with its hashes, size, and Modrinth CDN URL, `client` required and `server` unsupported. The builder neither downloads nor embeds the ZIP. Prism downloads it on import (read from Prism 11.1.0 source, not yet a live import). `required` means download, not enable: turn the pack on in Minecraft's Resource Packs screen.
+- Packs are client-only and never reach `runtime/`. The `.mrpack` lists each as `resourcepacks/<filename>` with its hashes, size, and Modrinth CDN URL, `client` required and `server` unsupported. The builder neither downloads nor embeds the ZIP. Prism downloads it on import (read from Prism 11.1.0 source, not yet a live import). `required` means download, not enable; the generated `options.txt` below does the enabling.
+- **Enabled by default.** The exporter writes `client-overrides/options.txt` with only a `resourcePacks` line: `vanilla`, then `file/<filename>` for every pack in the lock, dependencies included. It derives from the lock alone, so there is no manifest key to turn a pack off, and adding or removing a pack is an ordinary `upgrade plan` and `upgrade apply`. The file is omitted when the lock has no packs. It is not part of `pack/config/` or the runtime deployment: it belongs to the Prism client, not the server.
+- **Fresh imports only.** `client-overrides/` is applied only on the client. Prism applies `options.txt` as a whole file, so an in-place update could reset a player's settings. Import into a new instance.
+- **Order.** Packs are written in lock order, so alphabetical by slug. Later entries are expected to win, which is unverified. A specific priority would be a later decision.
 
 ## The lock
 
@@ -133,7 +137,7 @@ python3 tools/build.py upstream                            # optional; clones av
 | `upgrade plan [--refresh] [--loader V] [--installer V]` | Resolve a change against the current lock, print the diff and the files `apply` would write, and save it as the pending plan. See "Upgrading". | `plan.json`, `downloads/` |
 | `upgrade apply` | Under the runtime lock, back up, then publish the plan's server files, the `.mrpack`, and finally the lock. Restores the backup if publishing fails. Deletes the plan once it is published. Never starts a server. | `runtime/backups/<stamp>/`, `runtime/mods/`, `runtime/config/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh`, `runemind-<version>.mrpack`, `pack/mods.lock.json`, `downloads/`; deletes `plan.json` |
 | `upgrade rollback <backup> [--world]` | Under the runtime lock, restore the files from a backup taken by `apply`. The world is replaced only with `--world`, and the live one is moved aside, not deleted. | The same files as `apply`; with `--world`, `runtime/<world>/` and `runtime/displaced/<stamp>/` |
-| `build` | Export a Prism-importable `.mrpack` from the lock. Resource packs are indexed for download, not embedded. It is derived and regenerable, so it takes no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
+| `build` | Export a Prism-importable `.mrpack` from the lock. Resource packs are indexed for download, not embedded, and enabled by a generated `client-overrides/options.txt` (fresh imports only). It is derived and regenerable, so it takes no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
 | `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves everything fresh (no locked pins kept; manifest pins still apply, so a pin made for the old version blocks) and reports every blocker in one pass (Java, vanilla server, Fabric, every mod, resource pack, and dependency), or the changes if none. | `downloads/` only |
 | `install` | Under the runtime lock, verify Java, every installed mod JAR, and the launcher, then add what is missing, deploy config and `server.properties`, and write `serve.sh`. Takes no backup. Never overwrites or removes unmanaged or hand-changed JARs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
 | `upstream` | Clone available HTTPS source repositories with submodules into `upstream/<slug>`. Skip existing folders and mods with neither a source link nor an override. Mods only; resource packs are not cloned. | `upstream/` |
@@ -243,7 +247,7 @@ Smoke test (manual; Runemind does not start the server for you):
 4. `stop` in the console.
 5. Confirm the runtime lock was released: `flock -n /var/lib/runemind/runtime/.runemind.lock -c true && echo free`. If it does not print `free`, a child process still holds fd 9.
 
-Resource pack smoke test (client only; no server start or world rewind needed): import the new `.mrpack` into a fresh Prism instance, confirm the ZIP lands in the instance's `resourcepacks/` folder, then enable it manually on 26.2.
+Resource pack smoke test (client only; no server start or world rewind needed): import the new `.mrpack` into a fresh Prism instance, confirm every pack ZIP lands in the instance's `resourcepacks/` folder, launch 26.2, and confirm the Resource Packs screen shows every locked pack enabled. If any is not, enable them in the UI and read the client's own `options.txt`. If the client needs a `version:` line, copy what it wrote; don't guess.
 
 ## Tests
 
@@ -301,6 +305,5 @@ git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 - The Gradle toolchain for `mod/` is not set up.
 - Datapack deployment is not implemented.
 - Per-slug refresh and general pre-release support are out of scope; the only beta is the explicit `skills` pin.
-- No resource pack is selected. Before activating one, read the chosen release's exact v2 JSON and the publisher's instructions: tag, channel, files, hashes, dependencies, and license.
-- Prism 11.1.0's import of an indexed `resourcepacks/` path was verified from source, not a live import. Settle it with a fresh instance, and enable the pack manually.
+- Unverified on 26.2: the `file/<filename>` pack id, the pack order, whether a partial `options.txt` with no `version:` line loads cleanly, and whether a pack the client judges incompatible is silently dropped. Ground truth is a fresh 26.2 client's own `options.txt` after enabling the locked packs in the UI.
 - `upstream` does not clone resource pack sources.
