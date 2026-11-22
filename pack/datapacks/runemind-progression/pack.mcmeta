@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Runemind Progression",
+    "min_format": [107, 1],
+    "max_format": 107
+  }
+}

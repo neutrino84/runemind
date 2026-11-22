@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import os
+import shutil
 import zipfile
 
 from runemind import HASHES, PackError, files, lock, plan, runtime
@@ -49,6 +50,23 @@ class RuntimeTest(ProjectTest):
         runtime.install()
         self.assertEqual((self.runtime / "config/mod.json").read_text(), "pack")
         self.assertFalse((self.runtime / "backups").exists())
+
+    def test_install_writes_a_datapack_zip_once(self):
+        self.datapack("dp")
+        runtime.install()
+        self.assertTrue((self.runtime / "datapacks/dp.zip").is_file())
+        before = self.output.getvalue()
+        runtime.install()
+        self.assertEqual(self.output.getvalue(), before + "Server files installed. No server was started.\n")
+
+    def test_install_never_removes_datapack_zips(self):
+        (self.runtime / "datapacks").mkdir()
+        (self.runtime / "datapacks/manual.zip").write_bytes(b"?")
+        folder = self.datapack("dp")
+        runtime.install()
+        shutil.rmtree(folder)
+        runtime.install()
+        self.assertEqual(sorted(path.name for path in (self.runtime / "datapacks").iterdir()), ["dp.zip", "manual.zip"])
 
     def test_install_keeps_hand_managed_properties(self):
         properties = self.runtime / "server.properties"
@@ -123,6 +141,35 @@ class RuntimeTest(ProjectTest):
         self.assertEqual(live.read_text(), "pack")
         (folder,) = (self.runtime / "backups").iterdir()
         self.assertEqual((folder / "files/runtime/config/mod.json").read_text(), "edited")
+
+    def test_apply_snapshots_a_changed_datapack_zip(self):
+        self.datapack("dp", "v1")
+        runtime.install()
+        old = (self.runtime / "datapacks/dp.zip").read_bytes()
+        self.datapack("dp", "v2")
+        self.add_b()
+        plan.apply(plan.PLAN)
+        (folder,) = (self.runtime / "backups").iterdir()
+        self.assertEqual((folder / "files/runtime/datapacks/dp.zip").read_bytes(), old)
+        self.assertNotEqual((self.runtime / "datapacks/dp.zip").read_bytes(), old)
+
+    def test_rollback_removes_a_datapack_zip_that_did_not_exist(self):
+        self.datapack("dp")
+        self.add_b()
+        plan.apply(plan.PLAN)
+        self.assertTrue((self.runtime / "datapacks/dp.zip").is_file())
+        (folder,) = (self.runtime / "backups").iterdir()
+        runtime.rollback(folder.name)
+        self.assertFalse((self.runtime / "datapacks/dp.zip").exists())
+
+    def test_the_mrpack_embeds_the_config_and_datapacks_the_runtime_receives(self):
+        (self.root / "pack/config/mod.json").write_text("pack")
+        self.datapack("dp")
+        self.add_b()
+        plan.apply(plan.PLAN)
+        with zipfile.ZipFile(self.root / "pack.mrpack") as archive:
+            self.assertEqual(archive.read("overrides/datapacks/dp.zip"), (self.runtime / "datapacks/dp.zip").read_bytes())
+            self.assertEqual(archive.read("overrides/config/mod.json"), b"pack")
 
     def test_a_loader_move_stages_the_new_launcher_and_repoints_serve(self):
         old = self.base["launcher"]["filename"]

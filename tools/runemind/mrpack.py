@@ -3,8 +3,12 @@ import io
 import json
 import zipfile
 
-from . import HASHES, KINDS, OUTPUT, PACK_CONFIG, PACK_VERSION, RESOURCE_PACK, files, lock
+from . import (
+    HASHES, KINDS, OUTPUT, PACK_CONFIG, PACK_VERSION, RESOURCE_PACK,
+    deploy, files, lock, require,
+)
 
+CLIENT_DEFAULTS = "client-overrides/config/defaultoptions/"
 ACCEPTED_INCOMPATIBLE_PACKS_26_2 = {
     ("ancient-panorama", "25Jbi9gK"),
     ("stoneborn", "zqtI09KM"),
@@ -44,8 +48,30 @@ def options(pack):
         text += f"incompatibleResourcePacks:{acknowledged}\n"
     return text
 
+def client_templates():
+    """Read the client-only templates under their archive member names."""
+    folder = PACK_CONFIG.parent / CLIENT_DEFAULTS
+    return {name: path.read_bytes() for name, path in files.tree(folder, CLIENT_DEFAULTS).items()}
+
+def client_overrides(pack):
+    """Add the lock's resource-pack selections to the Default Options template."""
+    templates = client_templates()
+    if not templates:
+        return templates
+    require(
+        any(entry["slug"] == "default-options" and entry["client"] and not entry["server"]
+            for entry in pack["mods"]),
+        "Client defaults require client-only Default Options in the lock. Review an upgrade plan.",
+    )
+    if selections := options(pack):
+        name = CLIENT_DEFAULTS + "options.txt"
+        data = templates.get(name, b"")
+        separator = b"\n" if data and not data.endswith(b"\n") else b""
+        templates[name] = data + separator + selections.encode("utf-8")
+    return templates
+
 def archive(pack):
-    """Export the lock and config overrides; index mods and resource packs without embedding them."""
+    """Export the lock and overlays; index mods and resource packs without embedding them."""
     index = {
         "formatVersion": 1,
         "game": "minecraft",
@@ -57,10 +83,10 @@ def archive(pack):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zipped:
         zipped.writestr("modrinth.index.json", json.dumps(index, indent=2))
-        for name, path in files.tree(PACK_CONFIG, "overrides/config/").items():
-            zipped.write(path, name)
-        if client_options := options(pack):
-            zipped.writestr("client-overrides/options.txt", client_options)
+        for name, data in deploy.overlay().items():
+            zipped.writestr(f"overrides/{name}", data)
+        for name, data in client_overrides(pack).items():
+            zipped.writestr(name, data)
     return buffer.getvalue()
 
 def build():

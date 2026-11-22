@@ -21,6 +21,7 @@ PATHS = {
     "LOCK_FILE": "pack/mods.lock.json",
     "MANIFEST": "pack/mods.json",
     "PACK_CONFIG": "pack/config",
+    "PACK_DATAPACKS": "pack/datapacks",
     "PACK_PROPERTIES": "pack/server.properties",
     "SOURCE_PINS": "pack/sources.json",
     "PLAN": "plan.json",
@@ -28,7 +29,6 @@ PATHS = {
     "TOOLCHAINS": "toolchains",
     "RUNTIME": "runtime",
     "MODS": "runtime/mods",
-    "CONFIG": "runtime/config",
     "BACKUPS": "runtime/backups",
     "DISPLACED": "runtime/displaced",
     "RUNTIME_LOCK": "runtime/.runemind.lock",
@@ -174,6 +174,15 @@ class ProjectTest(unittest.TestCase):
         if resourcepacks:
             manifest["resourcepacks"] = resourcepacks
         (self.root / "pack/mods.json").write_text(json.dumps(manifest))
+
+    def datapack(self, name, text="v1"):
+        """Write a minimal datapack folder under pack/datapacks (rewriting its function text if it exists), and return the folder."""
+        folder = self.root / "pack/datapacks" / name
+        function = folder / "data/runemind/function/start.mcfunction"
+        function.parent.mkdir(parents=True, exist_ok=True)
+        (folder / "pack.mcmeta").write_text('{"pack": {}}')
+        function.write_text(text)
+        return folder
 
     def make_lock(self):
         """Create the lock for Minecraft 26.2 with loader 0.19.3, and return it."""

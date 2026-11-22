@@ -1,0 +1,16 @@
+version:4903
+tutorialStep:none
+onboardAccessibility:false
+skipMultiplayerWarning:true
+guiScale:3
+soundCategory_master:0.5000000000000000
+soundCategory_music:0.0
+soundCategory_record:0.5000000000000000
+soundCategory_weather:0.3000000000000000
+soundCategory_block:0.2500000000000000
+soundCategory_hostile:0.0200000000000000
+soundCategory_neutral:0.0400000000000000
+soundCategory_player:0.0400000000000000
+soundCategory_ambient:0.2500000000000000
+soundCategory_voice:0.0
+soundCategory_ui:0.2500000000000000

@@ -4,17 +4,22 @@ import json
 import sys
 
 from . import (
-    BASE, LOCK_FILE, MANIFEST, OUTPUT, PACK_CONFIG, PACK_PROPERTIES, PLAN, PROJECT,
-    backup, files, lock, mrpack, require, resolve, runtime,
+    BASE, LOCK_FILE, MANIFEST, OUTPUT, PACK_PROPERTIES, PLAN, PROJECT,
+    backup, deploy, files, lock, mrpack, require, resolve, runtime,
 )
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 def inputs():
-    """Digest of the pack files that shape a deployment: manifest, server properties, and config."""
-    members = {"mods.json": MANIFEST, "server.properties": PACK_PROPERTIES, **files.tree(PACK_CONFIG, "config/")}
-    listing = "".join(f"{name} {sha256(path.read_bytes())}\n" for name, path in sorted(members.items()))
+    """Digest the pack files that shape a deployment or export."""
+    members = {
+        "mods.json": MANIFEST.read_bytes(),
+        "server.properties": PACK_PROPERTIES.read_bytes(),
+        **deploy.overlay(),
+        **mrpack.client_templates(),
+    }
+    listing = "".join(f"{name} {sha256(data)}\n" for name, data in sorted(members.items()))
     return sha256(listing.encode("utf-8"))
 
 def changes(base, target):

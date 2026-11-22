@@ -80,6 +80,13 @@ class PlanTest(ProjectTest):
         with self.assertRaisesRegex(PackError, "pack files changed"):
             plan.read(plan.PLAN)
 
+    def test_plan_is_stale_when_a_datapack_changes(self):
+        self.datapack("dp", "v1")
+        self.propose()
+        self.datapack("dp", "v2")
+        with self.assertRaisesRegex(PackError, "pack files changed"):
+            plan.read(plan.PLAN)
+
     def test_diff_shows_placement_only_changes(self):
         after = copy.deepcopy(self.base)
         after["mods"][0]["server"] = False

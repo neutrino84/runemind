@@ -1,7 +1,9 @@
-"""Pack data as runtime files: mod config and server.properties."""
+"""Pack data as runtime files: the config and datapack overlay, and server.properties."""
+import io
 import secrets
+import zipfile
 
-from . import CONFIG, PACK_CONFIG, PACK_PROPERTIES, PROPERTIES, SECRETS, files, require
+from . import PACK_CONFIG, PACK_DATAPACKS, PACK_PROPERTIES, PROPERTIES, SECRETS, files, require
 
 def parse(lines):
     """Map key -> value for key=value lines. Blank lines and comments are skipped."""
@@ -17,9 +19,27 @@ def live():
     """The runtime server.properties lines; none before the server has written the file."""
     return PROPERTIES.read_text(encoding="utf-8").splitlines() if PROPERTIES.exists() else []
 
-def config_files():
-    """Pack wins: every pack config file, keyed by its runtime path. Runtime-only files are never listed."""
-    return {CONFIG / name: path.read_bytes() for name, path in files.tree(PACK_CONFIG).items()}
+def _datapack_zip(folder):
+    """The datapack folder as ZIP bytes that depend only on file names and contents: sorted, stored, one fixed timestamp and mode."""
+    require((folder / "pack.mcmeta").is_file(), f"No pack.mcmeta at the root of datapack: {folder.name}")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, path in files.tree(folder).items():
+            entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            entry.external_attr = 0o644 << 16
+            archive.writestr(entry, path.read_bytes())
+    return buffer.getvalue()
+
+def overlay():
+    """Pack wins: every pack config file and datapack ZIP, keyed by its path below the game directory.
+
+    Runtime-only files are never listed, so nothing in the runtime is ever removed.
+    """
+    entries = {name: path.read_bytes() for name, path in files.tree(PACK_CONFIG, "config/").items()}
+    for folder in sorted(PACK_DATAPACKS.glob("*")):
+        if folder.is_dir():
+            entries[f"datapacks/{folder.name}.zip"] = _datapack_zip(folder)
+    return entries
 
 def server_properties():
     """server.properties with the pack's keys set and empty secrets filled. Every other line is left alone."""

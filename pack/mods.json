@@ -30,6 +30,7 @@
     "xaeros-minimap",
     "open-parties-and-claims",
     "controlling",
+    "default-options",
     "ct-overhaul-village",
     "universal-graves",
     "waystones",
@@ -40,7 +41,8 @@
     "fallingleaves",
     "particle-effects",
     "illager-invasion",
-    "item-blocker"
+    "item-blocker",
+    "globalpacks"
   ],
   "resourcepacks": [
     "ancient-panorama",

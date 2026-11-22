@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "unlocked": {
+      "trigger": "puffish_skills:skill_unlocked",
+      "conditions": {
+        "category": "skill_tree_rpgs:class_skills",
+        "skill": "418rsvnd17egwkse"
+      }
+    }
+  },
+  "rewards": { "function": "runemind:archer_starter_kit" }
+}

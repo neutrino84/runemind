@@ -1,0 +1,4 @@
+{
+  "criteria": { "tick": { "trigger": "minecraft:tick" } },
+  "rewards": { "function": "runemind:starter_class_points" }
+}
