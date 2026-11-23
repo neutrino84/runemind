@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "archer": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "418rsvnd17egwkse" } },
+    "arcane": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "qr4fdarqqqm5ifoa" } },
+    "fire": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "m1pc5vz73nx4b28c" } },
+    "frost": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "akyr8k2dv9xsy70c" } },
+    "rogue": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "63gwys64onqg00ry" } },
+    "warrior": { "trigger": "puffish_skills:skill_unlocked", "conditions": { "category": "skill_tree_rpgs:class_skills", "skill": "e5ljj7jx6pmdjatf" } }
+  },
+  "requirements": [["archer", "arcane", "fire", "frost", "rogue", "warrior"]],
+  "rewards": { "function": "runemind:starter_kit" }
+}
