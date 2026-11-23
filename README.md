@@ -243,6 +243,12 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 `repository` is the only field the tooling reads; `commit` and `evidence` are records for you. Never record a branch or `HEAD` as `commit`, and never guess tags.
 
+## In-game testing
+
+```
+/gamerule minecraft:advance_time false
+```
+
 ## Principles
 
 - Upstream mods stay unmodified. Prefer config, datapacks, and supported APIs; use mixins only when necessary.
