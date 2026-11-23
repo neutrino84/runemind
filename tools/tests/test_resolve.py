@@ -3,7 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 from runemind import PackError, RESOURCE_PACK, resolve
 
-from . import ProjectTest, versions
+from . import ProjectTest, placements, versions
 
 class ResolveTest(ProjectTest):
     def version_queries(self):
@@ -13,6 +13,10 @@ class ResolveTest(ProjectTest):
             url.path.split("/")[-2]: {key: values[0] for key, values in parse_qs(url.query).items()}
             for url in parsed if url.path.endswith("/version")
         }
+
+    def jar_downloads(self):
+        """File names of every JAR fetched from the fake CDN."""
+        return sorted(url.rpartition("/")[2] for url in self.net.requests if url.startswith("https://cdn.test/"))
 
     def test_keeps_locked_pins_by_default(self):
         self.manifest("a")
@@ -42,6 +46,42 @@ class ResolveTest(ProjectTest):
         document, blockers = self.candidate(base)
         self.assertFalse(blockers)
         self.assertEqual(versions(document), {"a": "1.0", "b": "1.0", "lib": "3.0"})
+
+    def test_a_server_only_requirement_of_a_client_mod_is_also_placed_on_the_client(self):
+        self.manifest("display", "standalone")
+        self.net.release("display", "1.0", requires=["library"], environment="client_only", fabric={"depends": {"library": "*"}})
+        self.net.release("library", "1.0", environment="server_only", fabric={})
+        self.net.release("standalone", "1.0", environment="server_only")
+        document, blockers = self.candidate()
+        self.assertFalse(blockers, str(blockers))
+        self.assertEqual(placements(document), {"display": (True, False), "library": (True, True), "standalone": (False, True)})
+        self.assertEqual(self.jar_downloads(), ["display-1.0.jar", "library-1.0.jar"])
+
+    def test_client_placement_follows_requirements_down_the_chain(self):
+        self.manifest("top")
+        self.net.release("top", "1.0", requires=["middle"], environment="client_only", fabric={"depends": {"middle": "*"}})
+        self.net.release("middle", "1.0", requires=["bottom"], environment="server_only", fabric={"depends": {"bottom": "*"}})
+        self.net.release("bottom", "1.0", environment="server_only", fabric={})
+        document, blockers = self.candidate()
+        self.assertFalse(blockers, str(blockers))
+        self.assertEqual(placements(document), {"top": (True, False), "middle": (True, True), "bottom": (True, True)})
+
+    def test_a_dedicated_server_only_requirement_of_a_client_mod_blocks(self):
+        self.manifest("display")
+        self.net.release("display", "1.0", requires=["host"], environment="client_only")
+        self.net.release("host", "1.0", environment="dedicated_server_only")
+        _, blockers = self.candidate()
+        self.assertIn("display 1.0 needs host 1.0 on the client, but Modrinth marks it dedicated_server_only", str(blockers))
+        self.assertFalse(self.jar_downloads())
+
+    def test_a_client_requirement_needs_fabric_to_allow_and_depend_on_it(self):
+        self.manifest("display")
+        self.net.release("display", "1.0", requires=["hidden", "unlisted"], environment="client_only", fabric={"depends": {"hidden": "*"}})
+        self.net.release("hidden", "1.0", environment="server_only", fabric={"environment": "server"})
+        self.net.release("unlisted", "1.0", environment="server_only", fabric={})
+        _, blockers = self.candidate()
+        self.assertIn("display 1.0 needs hidden 1.0 on the client, but its Fabric environment is server", str(blockers))
+        self.assertIn("display 1.0 needs unlisted 1.0 on the client, but display does not list unlisted in its Fabric depends", str(blockers))
 
     def test_removed_root_prunes_its_dependencies(self):
         self.manifest("a", "b")

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import urllib.parse
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -40,6 +41,10 @@ PATHS = {
 def versions(document, section="mods"):
     """Map slug -> version number for a lock list: the mods, unless another section is named."""
     return {entry["slug"]: entry["version"] for entry in document[section]}
+
+def placements(document):
+    """Map slug -> (client, server) for the mods of a lock."""
+    return {entry["slug"]: (entry["client"], entry["server"]) for entry in document["mods"]}
 
 def dependency(target, dependency_type="required"):
     """A dependency on 'slug', or on one release of it with 'slug@number'. Required unless another type is given."""
@@ -100,14 +105,21 @@ class Network:
     def release(
         self, slug, number, requires=(), kind="release", published="2026-01-01",
         *, pack=False, filename=None, version_id=None, game_versions=("26.2",), incompatible=(),
+        environment=None, fabric=None,
     ):
         """Publish a release of a Fabric mod, or of a resource pack with pack=True, and serve its JAR.
 
         A requirement is 'slug', or 'slug@number' to pin one release. A pack's ZIP is deliberately not
         served, so any attempt to download it fails the test; its metadata mirrors a live pack (environment unknown).
+        A fabric dictionary becomes the fabric.mod.json (with the slug as its id) of a real JAR, instead of opaque bytes.
         """
         self.project(slug, "resourcepack" if pack else "mod")
         content = f"{slug} {number}".encode("utf-8")
+        if fabric is not None:
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as jar:
+                jar.writestr("fabric.mod.json", json.dumps({"id": slug, **fabric}))
+            content = buffer.getvalue()
         filename = filename or f"{slug}-{number}{'.zip' if pack else '.jar'}"
         url = "https://cdn.test/" + urllib.parse.quote(filename)
         if not pack:
@@ -120,7 +132,7 @@ class Network:
             "loaders": ["minecraft"] if pack else ["fabric"],
             "version_type": kind,
             "date_published": published,
-            "environment": "unknown" if pack else "client_and_server",
+            "environment": environment or ("unknown" if pack else "client_and_server"),
             "dependencies": (
                 [dependency(target) for target in requires]
                 + [dependency(target, "incompatible") for target in incompatible]

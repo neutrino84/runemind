@@ -1,12 +1,14 @@
 """Resolve the server target, Fabric mod releases, and resource pack releases into a lock document."""
 import json
 import urllib.parse
+import zipfile
+from collections import defaultdict
 
 from . import (
-    ENVIRONMENTS, KINDS, LOCK_FILE, MANIFEST, MOD, MODRINTH_API, RESOURCE_PACK,
+    ENVIRONMENTS, HASHES, KINDS, LOCK_FILE, MANIFEST, MOD, MODRINTH_API, RESOURCE_PACK,
     PackError, fabric, java, lock, mojang, require,
 )
-from .files import get_json, read_json
+from .files import cached, get_json, read_json
 
 NON_RUNTIME_FILES = {"sources-jar", "dev-jar", "javadoc-jar", "signature"}
 
@@ -32,6 +34,7 @@ class Resolver:
         self.blockers = blockers
         self.projects = {}  # id or slug -> project
         self.picked = {}    # project id -> (project, version)
+        self.requires = defaultdict(list)  # project id -> ids of the projects its release requires
 
     def project(self, identifier):
         if identifier not in self.projects:
@@ -79,6 +82,7 @@ class Resolver:
         )
         require(target, f"Unresolved dependency of {project['slug']}.")
         self.add(kind, target, pin, project["slug"])
+        self.requires[project["id"]].append(target)
 
     def check_conflicts(self):
         versions = {version["id"] for _, version in self.picked.values()}
@@ -93,6 +97,40 @@ class Resolver:
                 )
                 if clash:
                     self.blockers.append(f"Declared incompatibility: {project['slug']}")
+
+    def place_on_client(self, entries):
+        """Also place on the client each mod that a client mod requires and Fabric lets it load there, down the chain.
+
+        Modrinth lists a requirement without a side, so a client mod can require a mod locked server-only, which Prism skips.
+        """
+        by_project = {entry["project_id"]: entry for entry in entries}
+        pending = [entry for entry in entries if entry["client"]]
+        while pending:
+            dependent = pending.pop()
+            for project_id in self.requires[dependent["project_id"]]:
+                dependency = by_project.get(project_id)
+                if dependency is None or dependency["client"]:
+                    continue
+                try:
+                    self.require_client(dependent, dependency)
+                except PackError as error:
+                    self.blockers.append(str(error))
+                else:
+                    dependency["client"] = True
+                    pending.append(dependency)
+
+    def require_client(self, dependent, dependency):
+        """Raise unless Modrinth and Fabric allow the dependency on the client and the dependent's Fabric metadata requires it."""
+        project, version = self.picked[dependency["project_id"]]
+        needs = f"{dependent['slug']} {dependent['version']} needs {dependency['slug']} {dependency['version']} on the client, but"
+        side = environment(project, version)
+        require(side == "server_only", f"{needs} Modrinth marks it {side}.")
+        needed = fabric_metadata(dependency["file"])
+        require(needed.get("environment", "*") != "server", f"{needs} its Fabric environment is server.")
+        require(
+            needed["id"] in fabric_metadata(dependent["file"]).get("depends", {}),
+            f"{needs} {dependent['slug']} does not list {needed['id']} in its Fabric depends.",
+        )
 
 def latest_release(kind, project, minecraft):
     query = urllib.parse.urlencode({
@@ -114,27 +152,33 @@ def primary_file(kind, project, version):
     require(candidates, f"No {kind.suffix} file: {project['slug']}")
     return next((f for f in candidates if f["primary"]), candidates[0])
 
-def placement(project, version):
-    """Return (client, server) booleans for where the mod runs."""
-    environment = version.get("environment")
-    if not environment or environment == "unknown":
+def fabric_metadata(file):
+    """The parsed fabric.mod.json of a mod file, read from the hash-verified download cache."""
+    lock.validate_file(file, MOD.suffix, HASHES)  # the file name becomes a cache path
+    with zipfile.ZipFile(cached(file)) as jar:
+        return json.loads(jar.read("fabric.mod.json"))
+
+def environment(project, version):
+    """The release's Modrinth environment, else the project's if it declares exactly one."""
+    value = version.get("environment")
+    if not value or value == "unknown":
         declared = project.get("environment")
         if isinstance(declared, list) and len(declared) == 1:
-            environment = declared[0]
+            value = declared[0]
 
     require(
-        environment != "singleplayer_only",
+        value != "singleplayer_only",
         f"{project['slug']} is marked singleplayer-only.",
     )
     require(
-        environment in ENVIRONMENTS,
-        f"Unknown client/server placement for {project['slug']}: {environment}",
+        value in ENVIRONMENTS,
+        f"Unknown client/server placement for {project['slug']}: {value}",
     )
-    return ENVIRONMENTS[environment]
+    return value
 
 def lock_entry(kind, project, version):
     file = primary_file(kind, project, version)
-    client, server = kind.fixed_placement or placement(project, version)
+    client, server = kind.fixed_placement or ENVIRONMENTS[environment(project, version)]
     return {
         "slug": project["slug"],
         "project_id": project["id"],
@@ -147,7 +191,7 @@ def lock_entry(kind, project, version):
     }
 
 def lock_sections(minecraft, locked, blockers):
-    """Resolve the manifest's mods and resource packs into lock entries by lock list, recording blockers. Writes nothing.
+    """Resolve the manifest's mods and resource packs into lock entries by lock list, recording blockers. Writes no lock; may fill the download cache.
 
     A manifest pin beats a locked pin for the same project, and is the only way to select a non-stable release.
     """
@@ -165,6 +209,7 @@ def lock_sections(minecraft, locked, blockers):
         entry = blockers.catch(lock_entry, kind, project, version)
         if entry:
             sections[kind.section].append(entry)
+    resolver.place_on_client(sections[MOD.section])
     return {section: sorted(entries, key=lambda entry: entry["slug"]) for section, entries in sections.items()}
 
 def server_jar(minecraft, toolchain):

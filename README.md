@@ -1,56 +1,41 @@
 # Runemind
 
-A Fabric-only RPG modpack for Minecraft **26.2**, with a custom integration mod. Hobby project: small changes, fast iteration.
+A Fabric-only RPG modpack for Minecraft **26.2**, with a planned custom integration mod.
+
+`tools/build.py` turns the pack's intent (`pack/mods.json`) into a lock of exact releases (`pack/mods.lock.json`), then exports a Prism-importable `.mrpack` and installs or upgrades the server files from that lock. It never starts a server; only the generated `serve.sh` does, in the foreground.
 
 ## Status
 
-| Area | State |
-|---|---|
-| Lock (`lock`) | Implemented, unverified. Pins mods, resource packs, Java, vanilla server, and Fabric launcher. |
-| Change plan (`upgrade plan`) | Implemented, unverified against the real APIs. Offline tests only. Also previews the files `apply` would write. |
-| Plan apply and rollback (`upgrade apply`, `upgrade rollback`) | Implemented, unverified. Offline tests only. |
-| `.mrpack` export (`build`) | Implemented. Export does not prove installability. |
-| Resource packs (`resourcepacks` in the manifest and lock, `.mrpack` index) | Implemented, unverified. Offline tests only; no Prism import yet. |
-| Resource pack default-on (`client-overrides/options.txt` in the `.mrpack`) | Implemented, unverified. No tests yet; no Prism import yet. Fresh imports only. |
-| Move check (`check`) | Implemented, unverified. Read-only; reports every blocker. |
-| Server install (`install`) | Implemented, unverified |
-| Launcher staging and `serve.sh` | Implemented, unverified |
-| Config, datapack, and `server.properties` deployment (`install`, `upgrade apply`) | Implemented, unverified |
-| Source clones (`upstream`) | Implemented, unverified. Clones HTTPS repositories with submodules, skips mods with neither a source link nor an override, and never pins or updates. |
-| Java toolchain | Installed by hand under `toolchains/`; the directory name is pinned in the lock |
-| Datapack deployment | Implemented, unverified. Offline tests only; no server or Prism test yet. |
-| Global Packs and the Runemind Progression datapack | Pack files written (`globalpacks` root in `pack/mods.json`, `pack/datapacks/runemind-progression/`). Not yet planned, applied, or tested on a server. |
-| Integration mod (`project/mod/`) | Not started |
+Implemented and covered by offline tests only. Not yet verified end to end: a real `upgrade apply` or `rollback`, a server start, datapack loading, or a Prism import of the `.mrpack`. A successful export proves neither installability nor Fabric dependency-range compatibility. The integration mod (`mod/`) is not started.
 
-Prominence II (`prominence-ii` container) is separate. The Python tooling never starts or stops a server. Only `serve.sh` does, in the foreground, when you run it.
+Prominence II is a separate server. This tooling never touches it.
 
 ## Layout
 
 ```text
 /var/lib/runemind/
-├── toolchains/              Project-local tools and Java (e.g. temurin-25.0.5+8)
+├── toolchains/              Java, installed by hand (e.g. temurin-25.0.5+8)
 ├── downloads/               Verified download cache, <sha1>/<filename> (outside Git)
 ├── project/                 This repository
-│   ├── mod/                 Integration mod (Gradle project, not present yet)
+│   ├── mod/                 Integration mod (not present yet)
 │   ├── pack/
-│   │   ├── config/          Config overrides, bundled into the .mrpack (overrides/config/) and deployed by install and apply
-│   │   ├── datapacks/       One folder per datapack, zipped to datapacks/<folder>.zip; bundled into the .mrpack (overrides/datapacks/) and deployed by install and apply
-│   │   ├── mods.json        Desired state: the root mods and resource packs by Modrinth slug, plus optional exact-release pins
-│   │   ├── mods.lock.json   Pinned server target, mod releases, and resource pack releases
-│   │   ├── server.properties  Enforced server.properties keys (server only; no secrets; not in the .mrpack)
+│   │   ├── client-overrides/  Client-only defaults (Default Options templates); .mrpack only
+│   │   ├── config/          Mod config; in the .mrpack and deployed to runtime/config/
+│   │   ├── datapacks/       One folder per datapack, zipped to datapacks/<folder>.zip
+│   │   ├── mods.json        Intent: root mods and resource packs by Modrinth slug, plus pins
+│   │   ├── mods.lock.json   The resolved server target and releases
+│   │   ├── server.properties  Enforced keys (server only; no secrets; not in the .mrpack)
 │   │   └── sources.json     Optional per-release source overrides and records
 │   ├── tools/               build.py, the runemind/ package, and tests/
-│   └── upstream/            Plain clones of available mod sources, for reading (outside Git)
+│   └── upstream/            Clones of mod sources, for reading (outside Git)
 ├── runtime/                 Server files, worlds, backups (outside Git)
-│   ├── mods/
-│   ├── config/
-│   ├── datapacks/           Datapack ZIPs written by install and apply; never deleted by them
+│   ├── mods/, config/, datapacks/
 │   ├── backups/             One folder per apply: <utc-stamp>/{files/, world/, manifest.json}
-│   ├── displaced/           Worlds moved aside by `rollback --world`: <utc-stamp>/
+│   ├── displaced/           Worlds moved aside by `rollback --world`
 │   ├── server.properties    Merged by install and apply; the server owns the other keys
 │   ├── <launcher>.jar       Staged by install and apply
 │   └── .runemind.lock       Held by serve.sh while the server runs
-├── plan.json                Pending change plan written by `upgrade plan`, deleted by a successful `upgrade apply` (outside Git)
+├── plan.json                Pending plan from `upgrade plan` (outside Git)
 ├── serve.sh                 Generated by install and apply; starts the server
 └── runemind-<version>.mrpack
 ```
@@ -64,7 +49,7 @@ Prominence II (`prominence-ii` container) is separate. The Python tooling never 
 
 ## Quick start
 
-All commands: Incus container called `prominence-ii`, user `minecraft`.
+> User `minecraft`, in the container:
 
 ```sh
 cd /var/lib/runemind/project
@@ -75,40 +60,30 @@ python3 tools/build.py upstream                            # optional; clones av
 /var/lib/runemind/serve.sh                                 # foreground server; see "Running the server"
 ```
 
-## Mods
+## Manifest and resolver
 
-`pack/mods.json` is the desired state: the root mods by Modrinth slug, and optional pins.
-
-```json
-{ "roots": ["fabric-api", "sodium"], "pins": { "skills": "GxnNQdFo" } }
-```
-
-- Required dependencies are pulled in automatically. Anything no longer reachable from a root drops out of the next plan.
-- Adding or removing a root changes nothing until a plan is made and applied.
-- The lock holds the exact releases; the manifest holds only the intent.
-- `pins` maps a mod's slug to an exact Modrinth version ID. A pin applies when the mod is reached as a root or a dependency; it never adds a mod. It beats the locked release and survives `--refresh`. It must still belong to that project and target the locked Minecraft version and Fabric, and a dependency that requires a different exact release blocks the plan.
-- Unpinned discovery is stable-only, so a pin is the only way to take a beta. The manifest currently pins three releases:
-  - `skills` (Pufferfish's Skills), `GxnNQdFo` (`0.18.3`): a deliberate beta. Skill Tree requires it and no stable 26.2 Fabric build is listed.
-  - `open-parties-and-claims`, `Z5TkbNzv` (`fabric-26.2-0.33.0`): reason not recorded.
-  - `sound`, `kv2RxMQu` (`2.5.1+edge+26.2-fabric`): reason not recorded.
-- A pin is not a compatibility guarantee; check the version in the plan output.
-
-## Resource packs
-
-`pack/mods.json` may also list resource packs by Modrinth slug under an optional `resourcepacks` key.
+`pack/mods.json` is the desired state: root mods, optional resource packs, and optional pins.
 
 ```json
-{ "roots": ["fabric-api", "sodium"], "resourcepacks": ["example-pack"], "pins": {} }
+{ "roots": ["fabric-api", "sodium"], "resourcepacks": ["example-pack"], "pins": { "some-mod": "<modrinth version id>" } }
 ```
 
-- Packs go through the same resolver as mods: stable-only discovery, the same `pins` map, and required-dependency traversal. Discovery asks Modrinth for the `minecraft` loader and the exact locked Minecraft version. The discovered or pinned version must still belong to that project, list that exact game version, and carry the `minecraft` loader.
-- A pack's required dependencies must be resource packs. A requirement on a mod blocks the plan, naming both projects, even if that mod is already selected. A mod requiring a pack blocks the same way. Declared incompatibilities are checked across mods and packs together.
-- A pack with no stable release for the exact Minecraft version blocks. There is no fallback to an older pack.
-- The file is the release's primary `.zip`, else its first `.zip`. No `file_type` marker is required; published packs may leave it `null`.
-- Packs are client-only and never reach `runtime/`. The `.mrpack` lists each as `resourcepacks/<filename>` with its hashes, size, and Modrinth CDN URL, `client` required and `server` unsupported. The builder neither downloads nor embeds the ZIP. Prism downloads it on import (read from Prism 11.1.0 source, not yet a live import). `required` means download, not enable; the generated `options.txt` below does the enabling.
-- **Enabled by default.** The exporter writes `client-overrides/options.txt` with only a `resourcePacks` line: `vanilla`, then `file/<filename>` for every pack in the lock, dependencies included. It derives from the lock alone, so there is no manifest key to turn a pack off, and adding or removing a pack is an ordinary `upgrade plan` and `upgrade apply`. The file is omitted when the lock has no packs. It is not part of `pack/config/` or the runtime deployment: it belongs to the Prism client, not the server.
-- **Fresh imports only.** `client-overrides/` is applied only on the client. Prism applies `options.txt` as a whole file, so an in-place update could reset a player's settings. Import into a new instance.
-- **Order.** Packs are written in lock order, so alphabetical by slug. Later entries are expected to win, which is unverified. A specific priority would be a later decision.
+- Required dependencies are pulled in automatically. Anything no longer reachable from a root drops out of the next plan. Editing the manifest changes nothing until a plan is made and applied.
+- Discovery is stable-only and exact: the locked Minecraft version, with the `fabric` loader for mods and `minecraft` for resource packs.
+- `pins` maps a slug to an exact Modrinth version ID. A pin applies when the project is reached as a root or a dependency; it never adds one. It beats the locked release and survives `--refresh`. It must belong to that project and target the locked Minecraft version and loader, and a dependency requiring a different exact release blocks the plan. A pin is the only way to take a beta, and is not a compatibility guarantee.
+- **Placement** starts from each release's Modrinth environment. A `server_only` mod that a client mod requires is also placed on the client when the client mod's `fabric.mod.json` lists it under `depends` and its own Fabric `environment` is not `server`; this repeats down the chain. A `dedicated_server_only` requirement, or a missing Fabric entry, blocks the plan. Proving this reads the JARs involved and may fill `downloads/` (hash-verified). Not evaluated: requirements of server mods, `provides` aliases, nested JARs, and version ranges.
+
+### Resource packs
+
+- Packs use the same resolver, pins, and dependency traversal as mods. A pack's required dependencies must be resource packs; a requirement between a mod and a pack blocks the plan. Declared incompatibilities are checked across both. A pack with no stable release for the exact Minecraft version blocks; there is no fallback.
+- The file is the release's primary `.zip`, else its first `.zip`.
+- Packs are client-only and never reach `runtime/`. The `.mrpack` lists each by Modrinth CDN URL, hashes, and size; the builder neither downloads nor embeds the ZIP. Prism downloads it on import, but `required` means download, not enable.
+
+### Client defaults
+
+- Files under `pack/client-overrides/config/defaultoptions/` (Default Options templates such as `options.txt` and `keybindings.txt`) are exported under `client-overrides/` in the `.mrpack`. They are never deployed to the server. Export refuses unless the lock holds client-only Default Options. Editing a template makes a saved plan stale.
+- The exporter appends a `resourcePacks` line to the template `options.txt`: `vanilla`, then `file/<filename>` for every locked pack in lock order. It also appends `incompatibleResourcePacks` for packs known to be flagged on 26.2 (the list is in `mrpack.py`). With no templates nothing is written, so packs download but are not enabled.
+- Intended for fresh instances. Behavior on an existing instance is unverified.
 
 ## The lock
 
@@ -128,33 +103,33 @@ python3 tools/build.py upstream                            # optional; clones av
 ```
 
 - `java` is a directory name under `toolchains/`. It has no hash; it is installed by hand.
-- `installer` is the Fabric installer version the launcher URL was built with. It is recorded so the launcher is not rebuilt just because a newer installer exists.
-- `server` is Mojang's vanilla server, with Mojang's published SHA-1. It records the target only. The Fabric launcher fetches its own copy on first start, so nothing verifies it at runtime.
+- `installer` is the Fabric installer version the launcher URL was built with, so the launcher is not rebuilt just because a newer installer exists.
+- `server` is Mojang's vanilla server with Mojang's SHA-1. It records the target only; the Fabric launcher fetches its own copy on first start.
 - `launcher` is trust-on-first-use: Fabric publishes no hash, so the SHA-1 is what `lock` observed.
-- `resourcepacks` is required and may be empty. Its entries have the `mods` entry shape, with `client` true and `server` false.
-- File names must end in `.jar` for mods, the server, and the launcher, and in `.zip` for resource packs. Only pack ZIP names may contain interior spaces. Names must be unique, ignoring case, within each of `mods` and `resourcepacks`, and a project may appear in only one of the two lists.
+- `resourcepacks` is required and may be empty. Entries have the `mods` shape, with `client` true and `server` false.
+- File names must end in `.jar` (mods, server, launcher) or `.zip` (resource packs). Only pack ZIP names may contain interior spaces. Names are unique, ignoring case, within `mods` and within `resourcepacks`, and a project appears in only one list.
 - The lock does not record source repositories or commits. See "Upstream sources".
 
 ## Commands
 
 | Command | Purpose | Writes |
 |---|---|---|
-| `lock <minecraft> <loader> <java>` | Pin the server target and the newest stable releases of the mod roots and resource packs in `pack/mods.json`. Refuses to overwrite. | `pack/mods.lock.json`, `downloads/` |
-| `upgrade plan [--refresh] [--loader V] [--installer V]` | Resolve a change against the current lock, print the diff and the files `apply` would write, and save it as the pending plan. See "Upgrading". | `plan.json`, `downloads/` |
-| `upgrade apply` | Under the runtime lock, back up, then publish the plan's server files, the `.mrpack`, and finally the lock. Restores the backup if publishing fails. Deletes the plan once it is published. Never starts a server. | `runtime/backups/<stamp>/`, `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh`, `runemind-<version>.mrpack`, `pack/mods.lock.json`, `downloads/`; deletes `plan.json` |
-| `upgrade rollback <backup> [--world]` | Under the runtime lock, restore the files from a backup taken by `apply`. The world is replaced only with `--world`, and the live one is moved aside, not deleted. | The same files as `apply`; with `--world`, `runtime/<world>/` and `runtime/displaced/<stamp>/` |
-| `build` | Export a Prism-importable `.mrpack` from the lock, embedding the config files and datapack ZIPs under `overrides/`. Resource packs are indexed for download, not embedded, and enabled by a generated `client-overrides/options.txt` (fresh imports only). It is derived and regenerable, so it takes no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
-| `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves everything fresh (no locked pins kept; manifest pins still apply, so a pin made for the old version blocks) and reports every blocker in one pass (Java, vanilla server, Fabric, every mod, resource pack, and dependency), or the changes if none. | `downloads/` only |
-| `install` | Under the runtime lock, verify Java, every installed mod JAR, and the launcher, then add what is missing, deploy config, datapack ZIPs, and `server.properties`, and write `serve.sh`. Takes no backup. Never overwrites or removes unmanaged or hand-changed JARs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
-| `upstream` | Clone available HTTPS source repositories with submodules into `upstream/<slug>`. Skip existing folders and mods with neither a source link nor an override. Mods only; resource packs are not cloned. | `upstream/` |
+| `lock <minecraft> <loader> <java>` | Pin the server target and the newest stable releases for the manifest. Refuses to overwrite. | `pack/mods.lock.json`, `downloads/` |
+| `upgrade plan [--refresh] [--loader V] [--installer V]` | Resolve a change against the lock, print the diff and the files `apply` would write, and save it as the pending plan. | `plan.json`, `downloads/` |
+| `upgrade apply` | Under the runtime lock: snapshot, publish server files and the `.mrpack`, promote the lock last. Restores on failure; deletes the plan on success. Never starts a server. | Runtime files, `runtime/backups/<stamp>/`, `serve.sh`, the `.mrpack`, `pack/mods.lock.json`, `downloads/`; deletes `plan.json` |
+| `upgrade rollback <backup> [--world]` | Under the runtime lock, restore a snapshot's files. With `--world`, also swap the world back; the live one is moved aside, not deleted. | The same files as `apply`; with `--world`, `runtime/<world>/` and `runtime/displaced/<stamp>/` |
+| `build` | Export the `.mrpack` from the lock, with config and datapack ZIPs under `overrides/` and client defaults under `client-overrides/`. Derived and regenerable, so no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
+| `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves fresh (manifest pins still apply) and reports every blocker in one pass, or the changes if none. | `downloads/` only |
+| `install` | Under the runtime lock, verify Java, installed JARs, and the launcher, then add what is missing, deploy config, datapack ZIPs, and `server.properties`, and write `serve.sh`. No backup. Never overwrites or removes unmanaged or hand-changed JARs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
+| `upstream` | Clone available HTTPS source repositories (with submodules) into `upstream/<slug>`. Skips existing folders and mods with no source link or override. Mods only. | `upstream/` |
 
-The target Minecraft, loader, and Java live in `pack/mods.lock.json`. Moving them is a reviewed change that should follow a passing `check`.
+Moving the target Minecraft, loader, or Java is a reviewed change that should follow a passing `check`.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success. For `check`: no blockers found. For `upgrade plan`: a plan was saved, or there was nothing to change. For `upgrade apply`: the plan was published. |
+| 0 | Success. For `check`: no blockers. For `upgrade plan`: a plan was saved, or there was nothing to change. For `upgrade apply`: the plan was published. |
 | 1 | Failure or blocker. For `check` and `upgrade plan`: at least one blocker. For `upgrade apply`: a stale plan, an unmanaged or hand-changed JAR, or a held runtime lock. |
 | 2 | Could not finish (network, HTTP, malformed data, or local I/O). Not a verdict. A failed `apply` keeps its own exit code, after the files are restored. |
 
@@ -166,100 +141,77 @@ The target Minecraft, loader, and Java live in `pack/mods.lock.json`. Moving the
 /var/lib/runemind/serve.sh
 ```
 
-- Runs in the foreground. Use `stop` in the console or Ctrl-C to shut down. Use `tmux` or `screen` if it must outlive your terminal.
+- Runs in the foreground; `stop` in the console or Ctrl-C shuts it down. Use `tmux` or `screen` if it must outlive your terminal.
 - The first run downloads the vanilla server and libraries, then stops until you accept the EULA in `runtime/eula.txt`.
-- It takes `runtime/.runemind.lock`, then `exec`s the pinned Java, so signals go straight to the JVM and the lock is held for its whole life.
-- `install`, `upgrade apply`, and `upgrade rollback` refuse to run while the server is up. A second `serve.sh` refuses to start.
-- It refuses to run as root. The lock only fences instances started through `serve.sh`; a hand-run `java` bypasses it.
-- JVM flags are `JAVA_ARGS` in `tools/runemind/__init__.py`; `install` and `apply` regenerate the script. Do not edit `serve.sh` by hand.
-- Mods are not re-checked at launch. Run `install` first; it verifies installed JARs even when nothing changes.
+- It takes `runtime/.runemind.lock`, then `exec`s the pinned Java, so the lock is held for the server's whole life. `install`, `upgrade apply`, and `upgrade rollback` refuse to run meanwhile, and a second `serve.sh` refuses to start. A hand-run `java` bypasses the lock.
+- It refuses to run as root. JVM flags are `JAVA_ARGS` in `tools/runemind/__init__.py`; `install` and `apply` regenerate the script, so never edit it by hand.
+- Mods are not re-checked at launch. Run `install` first.
 
-### Config, datapacks, and `server.properties`
+## Deployment
 
-- **Mod config: the pack wins.** `install` and `apply` copy each file in `pack/config/` over `runtime/config/` when the bytes differ, and print `Wrote: runtime/config/<name>`. Files that exist only in the runtime are never deleted. Mods rewrite their own config, so drift is not treated as an error. `install` takes no backup of what it overwrites; `apply` does.
-- **Datapacks: one folder, one ZIP.** Each folder directly under `pack/datapacks/` becomes `datapacks/<folder>.zip`. Files beside the folders (such as `.gitkeep`) are ignored, and a missing `pack/datapacks/` is fine. `pack.mcmeta` must sit at the folder's root, or the export refuses with an error.
-- **Deterministic ZIPs.** Entries are sorted and stored (not compressed), with timestamps fixed at 1980-01-01 and mode 0644, so an unchanged datapack never rewrites its ZIP and a second `install` is a no-op.
-- **Same path as config.** The ZIP is written to `runtime/datapacks/<folder>.zip` by `install` and `apply`, and embedded in the `.mrpack` as `overrides/datapacks/<folder>.zip`, so a fresh Prism import carries the same file. Global Packs (`globalpacks`, a root in the manifest) is expected to load it from the default `datapacks/` folder under the game directory on each side. The pack wins: a differing ZIP is overwritten. `apply` snapshots the old one; `install` does not.
-- **Never deleted.** `install` and `apply` never remove anything in `runtime/datapacks/`, including a ZIP you have retired. To retire a datapack, delete its folder from `pack/datapacks/` and delete its ZIP from `runtime/datapacks/` by hand. `rollback` removes ZIPs that did not exist when the backup was taken.
-- **Runemind Progression** (`pack/datapacks/runemind-progression/`) uses two hidden advancements, so each reward is granted once per player. Two Class Skills points are granted on a player's first tick with the pack active, returning players included. The four Archer armor pieces are granted when the Path of the Archer node is unlocked, with no retroactive kit. The node and item IDs are unverified; see Open items.
-- **Config-only and datapack-only changes have no plan.** `upgrade plan` diffs the lock, so edited pack config or datapacks alone report "No changes". Run `install` (no backup), then `build` to refresh the `.mrpack`. A plan that does have lock changes records the config and datapacks it was made from, so editing either afterwards makes it stale.
-- **`server.properties`: merge, not overwrite.** Only the keys listed in `pack/server.properties` (ports and RCON) are set; every other line is left alone, so `motd` and similar keys stay hand-managed. Missing keys are added, and a missing file is created from those keys alone.
-- **Secrets.** `SECRETS` in `tools/runemind/__init__.py` lists the keys that get a random value (`secrets.token_hex(20)`) when empty or missing: `rcon.password` and `management-server-secret`. Values are never printed. To rotate one, blank it in `runtime/server.properties` and re-run `install`.
-- **RCON is plaintext.** The server compares a plaintext password over an unencrypted protocol. Keep `rcon.port` (25576) unexposed and forward only the game port (25566).
-- Keep `server-port` different from Prominence II's.
+- **Mod config: the pack wins.** `install` and `apply` copy each file in `pack/config/` over `runtime/config/` when the bytes differ, and print `Wrote: runtime/config/<name>`. Runtime-only files are never deleted. `install` takes no backup of what it overwrites; `apply` does.
+- **Datapacks: one folder, one ZIP.** Each folder directly under `pack/datapacks/` becomes `datapacks/<folder>.zip`, with `pack.mcmeta` at its root or the export refuses. ZIPs are deterministic (sorted, stored, fixed timestamp and mode), so an unchanged datapack never rewrites its ZIP. The ZIP is written to `runtime/datapacks/` and embedded in the `.mrpack` as `overrides/datapacks/`. Global Packs (a manifest root) is expected to load it from there on each side; that is unverified.
+- **Datapacks are never deleted.** To retire one, delete its folder and its runtime ZIP by hand. `rollback` removes ZIPs that did not exist when the snapshot was taken.
+- **`server.properties`: merge, not overwrite.** Only the keys in `pack/server.properties` are set; every other line is left alone. Missing keys are added, and a missing file is created from those keys alone.
+- **Secrets.** `SECRETS` in `tools/runemind/__init__.py` lists the keys that get a random value when empty or missing (`rcon.password`, `management-server-secret`). Values are never printed. To rotate one, blank it in `runtime/server.properties` and re-run `install`.
+- **RCON is plaintext.** Keep `rcon.port` unexposed and forward only the game port. Keep `server-port` different from Prominence II's.
 
 ## Upgrading
 
-Changes to the server target go through a saved plan: plan, review, apply, then smoke-test. You decide when to stop and start the server.
+Server changes go through a saved plan: plan, review, apply, smoke-test. You decide when to stop and start the server.
 
 > User `minecraft`, in `/var/lib/runemind/project`:
 
-1. Optionally edit `pack/mods.json` to add or remove root mods or resource packs, or to change a pin.
-2. `python3 tools/build.py upgrade plan [--refresh] [--loader V] [--installer V]`. It resolves against Modrinth, Fabric, and Mojang, prints the diff and every file `apply` would write or remove, and saves the candidate lock to `/var/lib/runemind/plan.json`. It changes no lock, runtime, or server.
-3. Review the output. Example for a loader move: `upgrade plan --loader <version>`.
+1. Optionally edit `pack/mods.json` (roots, resource packs, pins).
+2. `python3 tools/build.py upgrade plan [--refresh] [--loader V] [--installer V]`. It prints the diff and every file `apply` would write or remove, and saves the candidate lock to `plan.json`. It changes no lock, runtime, or server.
+3. Review the actual output.
 4. Stop the server yourself.
 5. `python3 tools/build.py upgrade apply`.
-6. Smoke-test (see below), then commit with the command `apply` prints.
+6. Smoke-test (below), then commit with the commands `apply` prints.
 7. If the result is bad, stop the server and run `python3 tools/build.py upgrade rollback <stamp> [--world]`.
 
-What a plan does:
+### **A plan:**
 
-- **Keeps by default.** Locked mod and resource pack releases, the loader, the installer, and the launcher stay as they are. Only new roots and their new dependencies get the newest stable release.
-- **Prunes.** A root removed from `pack/mods.json`, and any dependency no longer reachable from the roots, drops out.
-- **`--refresh`** re-resolves every mod and resource pack to its newest stable release. It is all-or-nothing, and manifest pins are kept.
-- **`--loader V` / `--installer V`** rebuild the launcher for that version. Mods stay as locked.
-- **Blocks** when a dependency pins a release that disagrees with a locked or manifest pin (the message points at `--refresh`, which drops only locked pins), when two dependencies pin different releases, when a pinned release is not for that project, the locked Minecraft version, and the loader (Fabric for mods, `minecraft` for resource packs), when a mod or resource pack has no stable release for the locked Minecraft version, when a requirement crosses between mods and resource packs, or when the runtime holds an unmanaged or hand-changed JAR. Every resolver blocker is listed in one pass.
-- **Diff** lists changed Minecraft, Java, loader, installer, server, and launcher (file name and short SHA-1), and every mod whose release, file hash, or client/server placement changed. Resource packs are listed when added, removed, or changed; a pack line also shows its Modrinth version ID and file name, because Modrinth allows repeated version numbers.
-- **Resource pack changes** touch no server mod. In a runtime that is already in sync, the write list is only the `.mrpack` and the lock. Read the actual list anyway: a pack-only request can still reconcile server drift. `apply` still snapshots the world and still needs the server stopped.
-- **No changes:** exit 0 and no plan is written. An earlier `plan.json` is left alone.
-- **One pending plan.** Each plan with changes overwrites `plan.json`. The plan records the SHA-256 of the current lock and of `pack/mods.json`, `pack/server.properties`, `pack/config/`, and `pack/datapacks/`, so `apply` refuses a plan made from older files. A successful `apply` deletes the plan; a failed one keeps it for a retry, because the lock was not promoted.
-- **Not checked:** Fabric `depends` version ranges. Modrinth names projects, not ranges, so a kept or pinned release can still fail at launch (for example, a new mod that needs a newer Spell Engine). Smoke-test, or use `--refresh`.
+- **Keeps** locked releases, the loader, the installer, and the launcher by default. Only new roots and their new dependencies get the newest stable release. **Prunes** roots removed from the manifest and dependencies no longer reachable.
+- `--refresh` re-resolves every mod and pack to its newest stable release (all or nothing; manifest pins are kept). `--loader` and `--installer` rebuild the launcher; mods stay as locked.
+- **Blocks** on: a dependency pin that disagrees with a locked or manifest pin (the message points at `--refresh`, which drops only locked pins), conflicting dependency pins, a pinned release that is not for that project, Minecraft version, and loader, no stable release for the locked Minecraft version, a mod/pack requirement crossing kinds, a placement that cannot be proven (see "Manifest and resolver"), or an unmanaged or hand-changed JAR in the runtime. Every resolver blocker is listed in one pass.
+- **Diff** shows changed Minecraft, Java, loader, installer, server, and launcher (file name and short SHA-1), plus every mod or pack whose release, file hash, or client/server placement changed. Pack lines also show the Modrinth version ID, since Modrinth allows repeated version numbers.
+- **No changes** exits 0 and writes no plan. An earlier `plan.json` is left alone, so review the pending plan, not just the latest output.
+- **One pending plan.** The plan records the SHA-256 of the current lock and of `pack/mods.json`, `pack/server.properties`, `pack/config/`, `pack/datapacks/`, and the client templates, so `apply` refuses a plan made from older files. A failed `apply` keeps the plan for a retry.
+- **Config, datapack, and template edits alone have no plan**, because the diff covers the lock only. Run `install` (no backup), then `build`.
+- **Not checked:** Fabric `depends` version ranges. A kept or pinned release can still fail at launch, so smoke-test.
 
-What `apply` does, all under the runtime lock:
+### **`apply`**, all under the runtime lock:
 
 1. Checks both plan digests and validates the candidate lock.
-2. Builds the file list from the candidate lock: server mods, launcher, config, datapacks, `server.properties`, `serve.sh`, the `.mrpack`, and the lock last. The server and the Prism pack therefore come from the same reviewed lock.
-3. Verifies before writing. An unmanaged JAR blocks. A JAR changed by hand blocks. A same-name replacement is allowed only when the live bytes match the old lock.
+2. Builds the file list from the candidate lock: server mods, launcher, config, datapacks, `server.properties`, `serve.sh`, the `.mrpack`, and the lock last.
+3. Verifies before writing. An unmanaged or hand-changed JAR blocks; a same-name replacement is allowed only when the live bytes match the old lock.
 4. Snapshots every file it will touch, and the world, into `runtime/backups/<utc-stamp>/`.
-5. Publishes strictly in order. The lock is promoted only after everything else has landed.
-6. On any failure (including Ctrl-C), restores the snapshot's files, prints the backup path, and re-raises the original error, so the exit code still says what went wrong. The world is not touched by a publish, so it is not part of that restore. The plan stays for a retry.
-7. On success, deletes the plan, so it cannot be applied twice, even after a rollback.
+5. Publishes in order, promoting the lock only after everything else has landed.
+6. On any failure, restores the snapshot's files, prints the backup path, and re-raises the original error. The world is not touched by a publish, so it is not part of that restore.
+7. On success, deletes the plan so it cannot be applied twice.
 
-Other points about `apply`:
+Also: a superseded launcher JAR stays in `runtime/` until you delete it, and `PACK_VERSION` (in `tools/runemind/__init__.py`) is bumped by hand, before `upgrade plan` so the preview names the right archive. `apply` overwrites the same-version `.mrpack`; the old copy is in the backup. The tooling never runs `git add` or `git commit`.
 
-- Downloads and plans are prepared outside the runtime. The publish itself is in place, after a snapshot, and is restored on failure.
-- A superseded launcher JAR stays in `runtime/`. The new one is added and `serve.sh` is repointed. Delete the old JAR by hand.
-- `PACK_VERSION` is bumped by hand. `apply` overwrites `runemind-<version>.mrpack` (the old copy is in the backup). Decide the bump before `upgrade plan`, so the preview names the right archive. Bump `PACK_VERSION` in `tools/runemind/__init__.py` if Prism clients should see a new pack version, then re-import the pack in Prism.
-- Git: the tooling never runs `git add` or `git commit`. `apply` prints the commands; review with `git -C /var/lib/runemind/project status` first.
+### **Backups:**
 
-Backups:
+- `files/<path relative to /var/lib/runemind>` holds pre-change copies. `manifest.json` lists files that did not exist yet and the world's name, and is written last. `world/` is a full, uncompressed copy of the live world.
+- The world is the `level-name` directory, if it exists and holds `level.dat`. A missing directory means no world yet. An existing directory without `level.dat` makes `apply` and `rollback` refuse, and `backups` and `displaced` are refused as names.
+- A backup holds `server.properties` (secrets) and player data. The folder is mode 0700 and outside Git. Nothing prunes `backups/` or `displaced/`; delete old ones by hand.
 
-- **Layout.** `files/<path relative to /var/lib/runemind>` holds the pre-change copies. `manifest.json` lists the files that did not exist yet and the world's name, and is written last. `world/` is a full copy of the live world, taken on every `apply`.
-- **The world.** It is the `level-name` directory, if that exists and holds `level.dat`. A missing directory means no world yet, so nothing is copied. An existing directory without `level.dat` (for example `level-name=mods`) makes `apply` and `rollback` refuse, so a snapshot or restore never touches the wrong directory. `backups` and `displaced` are refused as names.
-- **Privacy.** A backup holds `server.properties` (RCON password and management secret) and the player data. The folder is mode 0700. Backups are outside Git. Keep them that way.
-- **Size.** Every `apply` copies the whole world, uncompressed. Nothing prunes `runtime/backups/` or `runtime/displaced/`; delete old ones by hand.
-- **Old backups.** Earlier `runtime-*.zip` backups are not restorable by `rollback`. Delete them or leave them.
+### **`rollback`:**
 
-`rollback`:
-
-- Copies the backup's files back (including the lock and the `.mrpack`) and deletes the files that did not exist when it was taken, such as newly added mods.
-- Replaces the world only with `--world`. It copies the backup's world to `runtime/<world>.restoring`, moves the live world to `runtime/displaced/<utc-stamp>/`, then moves the copy into place. Everything played since the backup survives in `displaced/` until you delete it. It needs free space for the copy, and `runtime/` and `runtime/displaced/` must share a filesystem.
-- It does not revert `pack/mods.json` or Git. `apply` deletes its plan, so nothing is left to re-apply by accident; run `upgrade plan` again if you still want the change.
-- It takes no backup of its own.
+- Copies the snapshot's files back (including the lock and the `.mrpack`) and deletes files that did not exist then. It does not revert `pack/mods.json` or Git, and takes no backup of its own.
+- With `--world`, it copies the saved world to `runtime/<world>.restoring`, moves the live world to `runtime/displaced/<utc-stamp>/`, then moves the copy into place. It needs free space for the copy, and `runtime/` and `displaced/` must share a filesystem.
 - Pass the folder name under `runtime/backups/`, or a full path.
 
-Interruption: if `apply` dies hard (SIGKILL, power loss, a crashed terminal), the runtime may be half-updated. If the newest backup folder has a `manifest.json`, run `upgrade rollback <stamp>`. If it has none, the snapshot never finished and nothing live was changed; delete that folder. If `rollback --world` dies hard, a leftover `runtime/<world>.restoring` is a partial copy: delete it and run the rollback again. If the world directory is missing, move the newest `runtime/displaced/<stamp>/` back to `runtime/<world>`.
+### **Interruption.** If `apply` dies hard (SIGKILL, power loss), the runtime may be half-updated. If the newest backup has a `manifest.json`, run `upgrade rollback <stamp>`. If it has none, the snapshot never finished and nothing live changed; delete that folder. If `rollback --world` dies hard, delete the partial `runtime/<world>.restoring` and run it again. If the world directory is missing, move the newest `runtime/displaced/<stamp>/` back to `runtime/<world>`.
 
-Smoke test (manual; Runemind does not start the server for you):
+### **Smoke test** (manual; Runemind does not start the server for you):
 
-1. Start `/var/lib/runemind/serve.sh`.
-2. Watch the log for the Fabric loader version and any mod load errors.
-3. Confirm the log shows no datapack or function errors and that the Runemind Progression pack is enabled (for example, `datapack list` in the console).
-4. Join from a Prism client imported from the new `.mrpack`.
-5. `stop` in the console.
-6. Confirm the runtime lock was released: `flock -n /var/lib/runemind/runtime/.runemind.lock -c true && echo free`. If it does not print `free`, a child process still holds fd 9.
-
-Resource pack smoke test (client only; no server start or world rewind needed): import the new `.mrpack` into a fresh Prism instance, confirm every pack ZIP lands in the instance's `resourcepacks/` folder, launch 26.2, and confirm the Resource Packs screen shows every locked pack enabled. If any is not, enable them in the UI and read the client's own `options.txt`. If the client needs a `version:` line, copy what it wrote; don't guess.
+1. Start `/var/lib/runemind/serve.sh` and watch the log for the loader version, mod load errors, and datapack or function errors (`datapack list` in the console shows loaded packs).
+2. Import the new `.mrpack` into a fresh Prism instance. Confirm resource packs land in `resourcepacks/` and are enabled, then join the server.
+3. `stop` in the console, then confirm the runtime lock was released: `flock -n /var/lib/runemind/runtime/.runemind.lock -c true && echo free`. If it does not print `free`, a child process still holds fd 9.
 
 ## Tests
 
@@ -273,13 +225,13 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ## Upstream sources
 
-`upstream/<slug>` holds a plain clone of a mod's source, on the repository's default branch, with submodules. It is for reading and is **not pinned**: the tooling never updates an existing clone. When you need the code for a release, check it out yourself:
+`upstream/<slug>` holds a plain clone of a mod's source: default branch, with submodules, **not pinned**. The tooling never updates an existing clone. To read the code for a release, check it out yourself:
 
 ```sh
 git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 ```
 
-`upstream` uses the exact-release override in `pack/sources.json` if present, otherwise the Modrinth project's source link. A mod with neither is reported as `skipped`, not as a failure. Missing clones do not affect export or install. Invalid overrides, non-HTTPS links, and failed clones are errors. A link that is not directly clonable, such as a `/tree/...` page, needs an override pointing to a real HTTPS clone URL. Existing folders are never touched. To override a link, or to record which commit a release was built from, add an entry to `pack/sources.json`, keyed `<slug>@<version_id>`:
+The repository comes from the exact-release override in `pack/sources.json` if present, otherwise the Modrinth project's source link. A mod with neither is `skipped`, not a failure. Invalid overrides, non-HTTPS links, and failed clones are errors. A link that is not directly clonable (such as a `/tree/...` page) needs an override. Overrides are keyed `<slug>@<version_id>` and apply to that release only:
 
 ```json
 "slug@version_id": {
@@ -289,48 +241,24 @@ git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
 }
 ```
 
-- `repository` is the only field the tooling reads. `commit` and `evidence` are records for you.
-- An entry applies to that exact release only. A new release falls back to the Modrinth link.
-- Never record a branch or `HEAD` as `commit`, and never guess tags.
+`repository` is the only field the tooling reads; `commit` and `evidence` are records for you. Never record a branch or `HEAD` as `commit`, and never guess tags.
 
 ## Principles
 
 - Upstream mods stay unmodified. Prefer config, datapacks, and supported APIs; use mixins only when necessary.
-- Available upstream sources can be cloned under `upstream/<slug>`. Clones are unpinned; release-to-commit records live in `sources.json`.
-- Updates are deliberate. `upgrade plan` then `upgrade apply` is the only path to new mod releases.
-- Runtime data, secrets, caches, and build outputs stay out of Git.
+- Updates are deliberate: `upgrade plan` then `upgrade apply` is the only path to new releases.
+- Runtime data, secrets, caches, upstream clones, and build outputs stay out of Git.
 - Never run Minecraft as root or launch duplicate instances.
 
 ## Open items
 
 - `upgrade apply` and `upgrade rollback` are unverified until the first real run and smoke test.
-- Pufferfish's Skills is pinned to a beta (`GxnNQdFo`). Check Skill Tree's `puffish_skills` range in its `fabric.mod.json`, and smoke-test opening the skill screen from a client on the dedicated server (an upstream issue reports an empty screen on multiplayer).
-- The reasons for the `open-parties-and-claims` and `sound` pins are not recorded.
-- If `runtime/mods` holds hand-copied JARs from the earlier migration, `upgrade plan` blocks on them as unmanaged unless they match the target bytes.
-- Fabric `depends` ranges are not parsed. Spot-check Distant Horizons' and Skill Tree's `fabric.mod.json` against the target loader by hand.
-- The Fabric launcher fetches the vanilla server and its libraries on first run. Neither is verified or pre-staged.
-- `runtime/.fabric` (the launcher's cache) is neither in the lock nor in backups, so a loader rollback can leave new-loader state behind. Before any future loader move, record `du -sh runtime/.fabric` and `ls -la runtime`, then decide whether to snapshot it.
-- The launcher hash is trust-on-first-use, and the Java toolchain has no hash.
-- Backups and displaced worlds are never pruned, and every `apply` copies the world.
-- `rollback` takes no pre-rollback backup.
-- A Minecraft world directory is assumed to contain `level.dat`; confirm on the live world.
-- The Gradle toolchain for `mod/` is not set up.
-- A retired datapack's ZIP is not removed from `runtime/datapacks/`; delete it by hand.
-- Global Packs (`globalpacks`) is a manifest root but not yet in the lock; it enters through `upgrade plan` and `upgrade apply`. Release `26.2.0` (`globalpacks-fabric-26.2-26.2.0.jar`) was reported for Fabric 26.2. The earlier plan's project (`NRLPy2mk`) and version ID (`DqrPrUMp`) were not re-verified.
-- Unverified: Global Packs' `fabric.mod.json` `depends` ranges against the locked Fabric API and loader, and whether it force-enables `datapacks/` by default.
-- Unverified: whether Global Packs applies the datapack to a world created before the rollout, as well as to a fresh one (one third-party page says packs load when a new world is generated). If a disposable-server test shows it is needed, add `pack/config/global_packs.toml`, copying the schema the mod generates and changing only the folder entry. Do not write it speculatively.
-- Unverified Skill Tree facts: node IDs `418rsvnd17egwkse` (Path of the Archer, `archer_root`) and `3uptt2jhtdh025ei` (Archer Empowerment, `archer_boost`) in `skill_tree_rpgs:class_skills`, their 1-point costs, their direct connection, and the initial points balance.
-- Unverified Pufferfish's Skills `0.18.3` behavior: the `puffish_skills:skill_unlocked` trigger (the earlier plan says it arrived in `0.18.2`) and `/puffish_skills points add`, as the datapack uses them.
-- Unverified Archers item IDs: `archers:archer_armor_head`, `archers:archer_armor_chest`, `archers:archer_armor_legs`, and `archers:archer_armor_feet`.
-- Unverified: the reward functions pay out for a non-op player under normal function permissions.
-- Disposable dedicated-server test, not yet run:
-  - A fresh non-op's points go 2→1→0 when buying Path of the Archer and then Archer Empowerment.
-  - The four armor pieces arrive on the first purchase.
-  - Reconnecting and restarting repeat neither reward.
-  - A different class gets its first boost but no Archer armor.
-  - An existing Archer gets the points but no retroactive kit.
-  - Startup logs show no datapack, function, or skill-tree errors.
-- Fresh Prism import, not yet run: onboarding works in a new local world without moving files by hand, then the same instance joins the disposable server. The resource-pack selection is unchanged.
-- Per-slug refresh is out of scope, and pre-release support is limited to explicit manifest pins.
-- Unverified on 26.2: the `file/<filename>` pack id, the pack order, whether a partial `options.txt` with no `version:` line loads cleanly, and whether a pack the client judges incompatible is silently dropped. Ground truth is a fresh 26.2 client's own `options.txt` after enabling the locked packs in the UI.
-- `upstream` does not clone resource pack sources.
+- Fabric `depends` ranges are not evaluated. Spot-check risky mods' `fabric.mod.json` against the target loader by hand.
+- The launcher fetches the vanilla server and libraries on first run; neither is verified or pre-staged. The launcher hash is trust-on-first-use, and the Java toolchain has no hash.
+- `runtime/.fabric` (the launcher's cache) is in neither the lock nor backups, so a loader rollback can leave new-loader state behind. Before a loader move, record `du -sh runtime/.fabric` and `ls -la runtime`.
+- Backups and displaced worlds are never pruned, every `apply` copies the whole world, and `rollback` takes no pre-rollback backup.
+- Hand-copied JARs in `runtime/mods` block `upgrade plan` as unmanaged unless they match the target bytes.
+- A world directory is assumed to contain `level.dat`; confirm on the live world.
+- Datapack loading is unverified on a real server and Prism client.
+- Resource pack enabling is unverified on 26.2: the `file/<filename>` ID, pack order (later entries are expected to win), a partial `options.txt`, and incompatible-pack handling. Ground truth is a fresh client's own `options.txt` after enabling the packs in the UI.
+- Per-slug refresh is out of scope, and pre-release support is limited to explicit pins. `upstream` does not clone resource pack sources. The Gradle toolchain for `mod/` is not set up.

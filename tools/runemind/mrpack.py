@@ -9,7 +9,7 @@ from . import (
 )
 
 CLIENT_DEFAULTS = "client-overrides/config/defaultoptions/"
-ACCEPTED_INCOMPATIBLE_PACKS_26_2 = {
+ACCEPTED_INCOMPATIBLE_PACKS = {
     ("ancient-panorama", "25Jbi9gK"),
     ("stoneborn", "zqtI09KM"),
 }
@@ -39,7 +39,7 @@ def options(pack):
         pack_id = f"file/{entry['file']['filename']}"
         enabled.append(pack_id)
         release = (entry["slug"], entry["version_id"])
-        if pack["minecraft"] == "26.2" and release in ACCEPTED_INCOMPATIBLE_PACKS_26_2:
+        if pack["minecraft"] == "26.2" and release in ACCEPTED_INCOMPATIBLE_PACKS:
             accepted.append(pack_id)
     selected = json.dumps(enabled, separators=(",", ":"))
     text = f"resourcePacks:{selected}\n"

@@ -17,6 +17,9 @@
     "rogues-and-warriors",
     "gazebos",
     "skill-tree",
+    "runes",
+    "relics-rpg",
+    "jewelry",
     "better-combat",
     "combat-roll",
     "arsenal-rpg-series",
@@ -24,6 +27,7 @@
     "village-taverns",
     "rei",
     "betternether",
+    "terralith",
     "lootr",
     "xcraft_real",
     "xaeros-world-map",
@@ -38,7 +42,7 @@
     "immersive-aircraft",
     "sound",
     "rpg-hud",
-    "fallingleaves",
+    "particular-reforged",
     "particle-effects",
     "illager-invasion",
     "item-blocker",
@@ -46,6 +50,7 @@
   ],
   "resourcepacks": [
     "ancient-panorama",
+    "better-leaves",
     "stoneborn"
   ],
   "pins": {
