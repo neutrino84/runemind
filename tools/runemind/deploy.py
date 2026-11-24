@@ -5,7 +5,7 @@ import zipfile
 
 from . import PACK_CONFIG, PACK_DATAPACKS, PACK_PROPERTIES, PROPERTIES, SECRETS, files, require
 
-def parse(lines):
+def parse_properties(lines):
     """Map key -> value for key=value lines. Blank lines and comments are skipped."""
     pairs = {}
     for line in lines:
@@ -15,7 +15,7 @@ def parse(lines):
             pairs[key] = value
     return pairs
 
-def live():
+def live_property_lines():
     """The runtime server.properties lines; none before the server has written the file."""
     return PROPERTIES.read_text(encoding="utf-8").splitlines() if PROPERTIES.exists() else []
 
@@ -41,11 +41,19 @@ def overlay():
             entries[f"datapacks/{folder.name}.zip"] = _datapack_zip(folder)
     return entries
 
+def validate_datapack_names(entries, pack):
+    """Reject a locked datapack whose ZIP name matches a local one, ignoring case: both would claim the same path."""
+    local = {name.casefold(): name for name in entries if name.startswith("datapacks/")}
+    for entry in pack["datapacks"]:
+        name = f"datapacks/{entry['file']['filename']}"
+        clash = local.get(name.casefold())
+        require(not clash, f"Datapack ZIP name collision: local {clash} and locked {entry['slug']} ({name}).")
+
 def server_properties():
     """server.properties with the pack's keys set and empty secrets filled. Every other line is left alone."""
-    lines = live()
-    current = parse(lines)
-    pending = parse(PACK_PROPERTIES.read_text(encoding="utf-8").splitlines())
+    lines = live_property_lines()
+    current = parse_properties(lines)
+    pending = parse_properties(PACK_PROPERTIES.read_text(encoding="utf-8").splitlines())
     pending.update({key: secrets.token_hex(20) for key in SECRETS if not current.get(key)})
     for index, line in enumerate(lines):
         key = line.partition("=")[0]

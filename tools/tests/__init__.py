@@ -13,7 +13,10 @@ from pathlib import Path
 from unittest import mock
 
 import runemind
-from runemind import FABRIC_META, HASHES, MODRINTH_API, MOJANG_MANIFEST, files, lock, resolve
+from runemind import (
+    DATAPACK, FABRIC_META, HASHES, MOD, MODRINTH_API, MOJANG_MANIFEST, RESOURCE_PACK,
+    files, lock, resolve,
+)
 
 TOOLCHAIN = "temurin-test"
 MODULES = [runemind] + [importlib.import_module(f"runemind.{info.name}") for info in pkgutil.iter_modules(runemind.__path__)]
@@ -55,6 +58,13 @@ def dependency(target, dependency_type="required"):
         "dependency_type": dependency_type,
     }
 
+def zip_json(member, document):
+    """ZIP bytes holding one JSON member."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(member, json.dumps(document))
+    return buffer.getvalue()
+
 class Network:
     """Synthetic Modrinth, Fabric, and Mojang responses. An unrouted URL raises KeyError and fails the test."""
 
@@ -88,14 +98,14 @@ class Network:
             for installer in installers:
                 self.routes[f"{meta}loader/26.2/{loader}/{installer}/server/jar"] = f"launcher {loader} {installer}".encode()
 
-    def project(self, slug, project_type="mod"):
-        """Create a project with no releases, unless it exists."""
+    def project(self, slug, project_kind=MOD):
+        """Create a project of the kind with no releases, unless it exists."""
         if slug not in self.releases:
             self.releases[slug] = []
             document = {
                 "id": f"id-{slug}",
                 "slug": slug,
-                "project_type": project_type,
+                "project_type": project_kind.project_type,
                 "license": {"id": "MIT", "name": "MIT License", "url": None},
             }
             self.respond(MODRINTH_API + "project/" + slug, document)
@@ -104,35 +114,35 @@ class Network:
 
     def release(
         self, slug, number, requires=(), kind="release", published="2026-01-01",
-        *, pack=False, filename=None, version_id=None, game_versions=("26.2",), incompatible=(),
-        environment=None, fabric=None,
+        *, project_kind=MOD, filename=None, version_id=None, game_versions=("26.2",), incompatible=(),
+        environment=None, fabric=None, mcmeta="pack.mcmeta",
     ):
-        """Publish a release of a Fabric mod, or of a resource pack with pack=True, and serve its JAR.
+        """Publish a release of a Fabric mod, or of a resource pack or datapack with project_kind, and serve its file.
 
-        A requirement is 'slug', or 'slug@number' to pin one release. A pack's ZIP is deliberately not
+        A requirement is 'slug', or 'slug@number' to pin one release. A resource pack's ZIP is deliberately not
         served, so any attempt to download it fails the test; its metadata mirrors a live pack (environment unknown).
-        A fabric dictionary becomes the fabric.mod.json (with the slug as its id) of a real JAR, instead of opaque bytes.
+        A datapack's ZIP is served with its pack.mcmeta at the mcmeta path, and its metadata mirrors the live release
+        (environment unknown). A fabric dictionary becomes the fabric.mod.json (with the slug as its id) of a real JAR, instead of opaque bytes.
         """
-        self.project(slug, "resourcepack" if pack else "mod")
+        self.project(slug, project_kind)
         content = f"{slug} {number}".encode("utf-8")
         if fabric is not None:
-            buffer = io.BytesIO()
-            with zipfile.ZipFile(buffer, "w") as jar:
-                jar.writestr("fabric.mod.json", json.dumps({"id": slug, **fabric}))
-            content = buffer.getvalue()
-        filename = filename or f"{slug}-{number}{'.zip' if pack else '.jar'}"
+            content = zip_json("fabric.mod.json", {"id": slug, **fabric})
+        elif project_kind is DATAPACK:
+            content = zip_json(mcmeta, {"pack": {}})
+        filename = filename or f"{slug}-{number}{project_kind.suffix}"
         url = "https://cdn.test/" + urllib.parse.quote(filename)
-        if not pack:
+        if project_kind is not RESOURCE_PACK:
             self.routes[url] = content
         version = {
             "id": version_id or f"{slug}-{number}",
             "project_id": f"id-{slug}",
             "version_number": number,
             "game_versions": list(game_versions),
-            "loaders": ["minecraft"] if pack else ["fabric"],
+            "loaders": [project_kind.loader],
             "version_type": kind,
             "date_published": published,
-            "environment": environment or ("unknown" if pack else "client_and_server"),
+            "environment": environment or ("client_and_server" if project_kind is MOD else "unknown"),
             "dependencies": (
                 [dependency(target) for target in requires]
                 + [dependency(target, "incompatible") for target in incompatible]
@@ -180,11 +190,13 @@ class ProjectTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def manifest(self, *roots, resourcepacks=(), pins=None):
-        """Write the manifest: root slugs, optional resource pack slugs (the key is omitted without any), and an optional slug -> version id pin map."""
+    def manifest(self, *roots, resourcepacks=(), datapacks=(), pins=None):
+        """Write the manifest: root slugs, optional resource pack and datapack slugs (a key is omitted without any), and an optional slug -> version id pin map."""
         manifest = {"roots": roots, "pins": pins or {}}
         if resourcepacks:
             manifest["resourcepacks"] = resourcepacks
+        if datapacks:
+            manifest["datapacks"] = datapacks
         (self.root / "pack/mods.json").write_text(json.dumps(manifest))
 
     def datapack(self, name, text="v1"):

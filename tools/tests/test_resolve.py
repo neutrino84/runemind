@@ -1,7 +1,7 @@
-"""Resolver behavior: pin preservation, pruning, refresh, resource packs, and blockers."""
+"""Resolver behavior: pin preservation, pruning, refresh, resource packs, datapacks, and blockers."""
 from urllib.parse import parse_qs, urlparse
 
-from runemind import PackError, RESOURCE_PACK, resolve
+from runemind import DATAPACK, PackError, RESOURCE_PACK, resolve
 
 from . import ProjectTest, placements, versions
 
@@ -136,7 +136,7 @@ class ResolveTest(ProjectTest):
 
     def test_resource_packs_are_locked_client_only_in_their_own_list(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True)
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"])
         document, blockers = self.candidate()
         self.assertFalse(blockers)
@@ -148,24 +148,26 @@ class ResolveTest(ProjectTest):
 
     def test_discovery_sends_each_kinds_loader_and_the_exact_game_version(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True)
-        self.manifest("a", resourcepacks=["p"])
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
+        self.net.release("d", "1.0", project_kind=DATAPACK)
+        self.manifest("a", resourcepacks=["p"], datapacks=["d"])
         _, blockers = self.candidate()
         self.assertFalse(blockers)
         queries = self.version_queries()
         self.assertEqual(queries["id-p"], {"loaders": '["minecraft"]', "game_versions": '["26.2"]', "include_changelog": "false"})
         self.assertEqual(queries["id-a"], {"loaders": '["fabric"]', "game_versions": '["26.2"]', "include_changelog": "false"})
+        self.assertEqual(queries["id-d"], {"loaders": '["datapack"]', "game_versions": '["26.2"]', "include_changelog": "false"})
 
     def test_resource_pack_discovery_is_stable_only(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0-beta", kind="beta", pack=True)
+        self.net.release("p", "1.0-beta", kind="beta", project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"])
         _, blockers = self.candidate()
         self.assertIn("No stable Minecraft 26.2 release: p", str(blockers))
 
     def test_a_resource_pack_release_must_list_the_exact_minecraft_version(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True, game_versions=("26.1", "26.2.1"))
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK, game_versions=("26.1", "26.2.1"))
         for pins in (None, {"p": "p-1.0"}):
             with self.subTest(pins=pins):
                 self.manifest("a", resourcepacks=["p"], pins=pins)
@@ -174,17 +176,17 @@ class ResolveTest(ProjectTest):
 
     def test_a_pin_for_another_project_blocks(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True)
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"], pins={"p": "a-1.0"})
         _, blockers = self.candidate()
         self.assertIn("Incompatible release: p 1.0", str(blockers))
 
     def test_resource_pack_pins_follow_the_mod_rules(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True)
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"])
         base = self.make_lock()
-        self.net.release("p", "2.0", pack=True, published="2026-02-01")
+        self.net.release("p", "2.0", project_kind=RESOURCE_PACK, published="2026-02-01")
         document, _ = self.candidate(base)
         self.assertEqual(versions(document, "resourcepacks"), {"p": "1.0"})
         document, _ = self.candidate(base, refresh=True)
@@ -196,8 +198,8 @@ class ResolveTest(ProjectTest):
 
     def test_resource_pack_dependencies_resolve_as_resource_packs(self):
         self.net.release("a", "1.0")
-        self.net.release("lib", "2.0", pack=True)
-        self.net.release("p", "1.0", requires=["lib"], pack=True)
+        self.net.release("lib", "2.0", project_kind=RESOURCE_PACK)
+        self.net.release("p", "1.0", requires=["lib"], project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"])
         document, blockers = self.candidate()
         self.assertFalse(blockers)
@@ -206,13 +208,13 @@ class ResolveTest(ProjectTest):
 
     def test_a_pack_requiring_a_mod_blocks_even_when_the_mod_is_selected(self):
         self.net.release("som", "1.0")
-        self.net.release("p", "1.0", requires=["som"], pack=True)
+        self.net.release("p", "1.0", requires=["som"], project_kind=RESOURCE_PACK)
         self.manifest("som", resourcepacks=["p"])
         _, blockers = self.candidate()
         self.assertIn("p needs som as a resourcepack, but it is a mod", str(blockers))
 
     def test_a_mod_requiring_a_pack_blocks(self):
-        self.net.release("p", "1.0", pack=True)
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
         self.net.release("m", "1.0", requires=["p"])
         self.manifest("m", resourcepacks=["p"])
         _, blockers = self.candidate()
@@ -226,7 +228,7 @@ class ResolveTest(ProjectTest):
 
     def test_declared_incompatibilities_apply_across_mods_and_packs(self):
         self.net.release("a", "1.0")
-        self.net.release("p", "1.0", pack=True, incompatible=["a"])
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK, incompatible=["a"])
         self.manifest("a", resourcepacks=["p"])
         _, blockers = self.candidate()
         self.assertIn("Declared incompatibility: p", str(blockers))
@@ -252,3 +254,45 @@ class ResolveTest(ProjectTest):
         version = {"files": [{"filename": "pack.jar", "primary": True, "file_type": None}]}
         with self.assertRaisesRegex(PackError, r"No \.zip file: p"):
             resolve.primary_file(RESOURCE_PACK, {"slug": "p"}, version)
+
+    def test_a_datapack_is_locked_server_only_in_its_own_list(self):
+        self.net.release("a", "1.0")
+        self.net.release("d", "1.0", project_kind=DATAPACK)
+        self.manifest("a", datapacks=["d"])
+        document, blockers = self.candidate()
+        self.assertFalse(blockers)
+        self.assertEqual(versions(document), {"a": "1.0"})
+        self.assertEqual(versions(document, "datapacks"), {"d": "1.0"})
+        (entry,) = document["datapacks"]
+        self.assertEqual((entry["client"], entry["server"]), (False, True))
+        self.assertEqual(entry["file"]["filename"], "d-1.0.zip")
+
+    def test_a_datapack_needs_pack_mcmeta_at_its_root(self):
+        self.net.release("a", "1.0")
+        self.net.release("d", "1.0", project_kind=DATAPACK, mcmeta="nested/pack.mcmeta")
+        self.manifest("a", datapacks=["d"])
+        _, blockers = self.candidate()
+        self.assertIn("No pack.mcmeta at the root of d-1.0.zip", str(blockers))
+
+    def test_a_datapack_whose_bytes_differ_from_its_release_hash_blocks(self):
+        self.net.release("a", "1.0")
+        self.net.release("d", "1.0", project_kind=DATAPACK)
+        (published,) = self.net.releases["d"]
+        self.net.routes[published["files"][0]["url"]] = b"tampered"
+        self.manifest("a", datapacks=["d"])
+        _, blockers = self.candidate()
+        self.assertIn("Hash/size mismatch: d-1.0.zip", str(blockers))
+
+    def test_a_datapack_root_needs_a_datapack_release(self):
+        self.net.release("a", "1.0")
+        self.net.project("d", DATAPACK)
+        self.manifest("a", datapacks=["d"])
+        _, blockers = self.candidate()
+        self.assertIn("No stable Datapack 26.2 release: d", str(blockers))
+
+    def test_a_project_needed_as_two_kinds_blocks(self):
+        self.net.release("a", "1.0")
+        self.manifest("a", datapacks=["a"])
+        document, blockers = self.candidate()
+        self.assertIn("pack/mods.json needs a in datapacks, but it is already in mods", str(blockers))
+        self.assertEqual(versions(document, "datapacks"), {})

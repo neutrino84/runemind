@@ -2,7 +2,7 @@
 import json
 import zipfile
 
-from runemind import MODRINTH_API, PackError, lock, mrpack, plan, runtime
+from runemind import MODRINTH_API, PackError, RESOURCE_PACK, lock, mrpack, plan, runtime
 from . import ProjectTest
 
 PREFIX = "client-overrides/config/defaultoptions/"
@@ -35,7 +35,7 @@ class ClientDefaultsTest(ProjectTest):
         self.net.respond(f"{MODRINTH_API}project/{version['project_id']}/version", releases)
         self.net.respond(f"{MODRINTH_API}version/{version['id']}", version)
         self.net.release(
-            "stoneborn", "V3.3.1", pack=True, filename="stoneborn.zip", version_id="zqtI09KM",
+            "stoneborn", "V3.3.1", project_kind=RESOURCE_PACK, filename="stoneborn.zip", version_id="zqtI09KM",
         )
         self.manifest("a", "default-options", resourcepacks=["stoneborn"])
         self.assertEqual(plan.create(), 0)

@@ -17,6 +17,7 @@
     "rogues-and-warriors",
     "gazebos",
     "skill-tree",
+    "travelersbackpack",
     "runes",
     "relics-rpg",
     "jewelry",
@@ -35,6 +36,9 @@
     "open-parties-and-claims",
     "controlling",
     "default-options",
+    "more-villagers-re-employed",
+    "morevillagersmissing-buildings",
+    "friends-and-foes",
     "ct-overhaul-village",
     "universal-graves",
     "waystones",
@@ -52,6 +56,9 @@
     "ancient-panorama",
     "better-leaves",
     "stoneborn"
+  ],
+  "datapacks": [
+    "dungeons-and-taverns"
   ],
   "pins": {
     "skills": "GxnNQdFo",

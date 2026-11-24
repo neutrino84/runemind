@@ -1,7 +1,7 @@
 """Saved plans, lock validation, and the reviewable diff behind them."""
 import copy
 
-from runemind import PackError, lock, plan
+from runemind import DATAPACK, PackError, RESOURCE_PACK, lock, plan
 
 from . import ProjectTest, versions
 
@@ -20,7 +20,7 @@ class PlanTest(ProjectTest):
 
     def with_pack(self):
         """The base lock plus resource pack p."""
-        self.net.release("p", "1.0", pack=True)
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK)
         self.manifest("a", resourcepacks=["p"])
         document, blockers = self.candidate(self.base)
         self.assertFalse(blockers)
@@ -103,13 +103,21 @@ class PlanTest(ProjectTest):
     def test_diff_lists_added_and_removed_resource_packs(self):
         document = self.with_pack()
         (line,) = lock.diff(self.base, document)
-        self.assertRegex(line, r"^\+ added    p 1\.0 \[p-1\.0\] p-1\.0\.zip \(\w{8}\)$")
+        self.assertRegex(line, r"^\+ added    p 1\.0 \[p-1\.0\] p-1\.0\.zip \(\w{8}, client\)$")
         (line,) = lock.diff(document, self.base)
         self.assertTrue(line.startswith("- removed  p 1.0 [p-1.0]"))
 
+    def test_diff_lists_an_added_datapack(self):
+        self.net.release("d", "1.0", project_kind=DATAPACK)
+        self.manifest("a", datapacks=["d"])
+        document, blockers = self.candidate(self.base)
+        self.assertFalse(blockers)
+        (line,) = lock.diff(self.base, document)
+        self.assertRegex(line, r"^\+ added    d 1\.0 \[d-1\.0\] d-1\.0\.zip \(\w{8}, server\)$")
+
     def test_diff_shows_a_pack_pin_moving_to_a_release_with_the_same_label(self):
-        self.net.release("p", "1.0", pack=True, version_id="first")
-        self.net.release("p", "1.0", pack=True, version_id="second")
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK, version_id="first")
+        self.net.release("p", "1.0", project_kind=RESOURCE_PACK, version_id="second")
         self.manifest("a", resourcepacks=["p"], pins={"p": "first"})
         before, _ = self.candidate()
         self.manifest("a", resourcepacks=["p"], pins={"p": "second"})

@@ -74,4 +74,5 @@ class Kind(NamedTuple):
 
 MOD = Kind("mods", "mod", "fabric", ".jar", None)
 RESOURCE_PACK = Kind("resourcepacks", "resourcepack", "minecraft", ".zip", (True, False))
-KINDS = (MOD, RESOURCE_PACK)
+DATAPACK = Kind("datapacks", "mod", "datapack", ".zip", (False, True))  # Modrinth lists datapacks as mod projects; the loader tells them apart
+KINDS = (MOD, RESOURCE_PACK, DATAPACK)

@@ -22,6 +22,7 @@ exec {command}
 @contextmanager
 def locked():
     """Hold the runtime lock, shared with serve.sh."""
+    require(not RUNTIME.is_symlink(), f"Refusing a symlinked runtime directory: {RUNTIME}")
     require(RUNTIME.is_dir(), f"Runtime directory missing: {RUNTIME}")
     with RUNTIME_LOCK.open("a") as handle:
         try:
@@ -34,10 +35,9 @@ def locked():
 
 def world():
     """The live world directory (level-name), or None if the server has not created one yet.
-
     An existing directory without level.dat is not a world, so nothing is snapshotted or replaced.
     """
-    name = deploy.parse(deploy.live()).get("level-name", "world")
+    name = deploy.parse_properties(deploy.live_property_lines()).get("level-name", "world")
     path = RUNTIME / name
     require(path.resolve().parent == RUNTIME.resolve() and name not in (BACKUPS.name, DISPLACED.name), f"Unsafe level-name: {name}")
     if not path.exists():
@@ -54,32 +54,45 @@ def serve_script(pack):
         command=shlex.join(map(str, command)),
     ).encode("utf-8")
 
-def jar_change(path, jar, previous=None):
-    """Return {path: bytes} if the file is missing, or {} if it already matches.
-
+def file_change(path, record, previous=None):
+    """Return {path: bytes} if the file is missing, or {} if it already matches the record.
     A different file is replaced only if it matches the previous lock's record for it.
     """
-    if files.intact(path, jar):
+    if files.intact(path, record):
         return {}
     if path.exists():
         require(previous and files.intact(path, previous), f"Existing file differs; not overwritten: {path.name}")
-    return {path: files.cached(jar).read_bytes()}
+    return {path: files.cached(record).read_bytes()}
 
-def jar_changes(base, target):
-    """Server mod and launcher changes. Only files the base lock owns are removed or replaced; anything else blocks."""
-    require(not MODS.is_symlink(), "Refusing a symlinked mods directory.")
-    old, new = lock.server_jars(base["mods"]), lock.server_jars(target["mods"])
-    present = {path.name for path in MODS.glob("*.jar")}
-    unmanaged = present - old.keys() - new.keys()
-    require(not unmanaged, "Unmanaged JARs found; nothing changed: " + ", ".join(sorted(unmanaged)))
+def folder_changes(folder, old, new):
+    """Changes that take a folder from the old lock's files to the new lock's, each given as filename -> record.
 
+    Only files the old lock owns are removed or replaced, and only while unchanged; anything else blocks.
+    """
     changes = {}
-    for name in sorted(present - new.keys()):
-        require(files.intact(MODS / name, old[name]), f"Changed by hand; not removed: {name}")
-        changes[MODS / name] = None
-    for name, jar in new.items():
-        changes.update(jar_change(MODS / name, jar, old.get(name)))
-    changes.update(jar_change(RUNTIME / target["launcher"]["filename"], target["launcher"]))
+    for name in sorted(old.keys() - new.keys()):
+        path = folder / name
+        if path.exists():
+            require(files.intact(path, old[name]), f"Changed by hand; not removed: {name}")
+            changes[path] = None
+    for name, record in new.items():
+        changes.update(file_change(folder / name, record, old.get(name)))
+    return changes
+
+def locked_changes(base, target):
+    """Changes to the files the lock owns: server mods, locked datapacks, and the launcher.
+    The mods folder belongs to the lock alone, so any JAR neither lock lists blocks.
+    The datapacks folder also holds pack and hand-added ZIPs, which are left alone.
+    """
+    datapacks = RUNTIME / "datapacks"
+    require(not MODS.is_symlink(), "Refusing a symlinked mods directory.")
+    require(not datapacks.is_symlink(), "Refusing a symlinked datapacks directory.")
+    old_mods, new_mods = lock.server_files(base["mods"]), lock.server_files(target["mods"])
+    unmanaged = {path.name for path in MODS.glob("*.jar")} - old_mods.keys() - new_mods.keys()
+    require(not unmanaged, "Unmanaged JARs found; nothing changed: " + ", ".join(sorted(unmanaged)))
+    changes = folder_changes(MODS, old_mods, new_mods)
+    changes.update(folder_changes(datapacks, lock.server_files(base["datapacks"]), lock.server_files(target["datapacks"])))
+    changes.update(file_change(RUNTIME / target["launcher"]["filename"], target["launcher"]))
     return changes
 
 def deployment(base, target):
@@ -87,9 +100,11 @@ def deployment(base, target):
 
     Reads the runtime and may fill the download cache; writes nothing live.
     """
-    overlay = {RUNTIME / key: data for key, data in deploy.overlay().items()}
+    entries = deploy.overlay()
+    deploy.validate_datapack_names(entries, target)
+    overlay = {RUNTIME / key: data for key, data in entries.items()}
     generated = {**overlay, **deploy.server_properties(), SERVE_SCRIPT: serve_script(target)}
-    changes = jar_changes(base, target)
+    changes = locked_changes(base, target)
     changes.update({
         path: data for path, data in generated.items()
         if not (path.is_file() and path.read_bytes() == data)

@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 from . import BACKUPS, BASE, DISPLACED, RUNTIME, files, require
 
 def stamp():
-    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    """A sortable UTC timestamp, to the microsecond so two changes in one second get separate folders."""
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
 
 def take(paths, world=None):
     """Copy the existing files, and the world directory if given, into a new private backup folder. Return it.

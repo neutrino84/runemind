@@ -3,7 +3,7 @@ import hashlib
 import json
 import re
 
-from . import HASHES, KINDS, LOCK_FILE, MOD, RESOURCE_PACK, files, require
+from . import HASHES, KINDS, LOCK_FILE, files, require
 
 WORD = r"[\w.+\-\[\]]+"
 SAFE_NAMES = {
@@ -24,7 +24,7 @@ def validate_file(file, suffix, algorithms):
     return name
 
 def validate(document):
-    """Check the whole lock document: Fabric installer, server artifacts, then every mod and resource pack."""
+    """Check the whole lock document: Fabric installer, server artifacts, then every mod, resource pack, and datapack."""
     require(document["installer"], "No Fabric installer version.")
     for artifact in ("server", "launcher"):
         validate_file(document[artifact], ".jar", ("sha1",))
@@ -56,8 +56,8 @@ def encode(document):
 def write(document):
     files.write(LOCK_FILE, encode(document))
 
-def server_jars(entries):
-    """Map filename -> locked file for mods that run on the server."""
+def server_files(entries):
+    """Map filename -> locked file for entries that run on the server."""
     return {e["file"]["filename"]: e["file"] for e in entries if e["server"]}
 
 def label(value):
@@ -67,32 +67,29 @@ def label(value):
     return value
 
 def summary(entry):
-    """A locked mod as reviewed: release, short SHA-1, and where it runs."""
-    where = "+".join(side for side in ("client", "server") if entry[side])
-    return f"{entry['version']} ({entry['file']['hashes']['sha1'][:8]}, {where})"
-
-def pack_summary(entry):
-    """A locked resource pack as reviewed: release, Modrinth version ID, and file. Packs are always client-only."""
-    return f"{entry['version']} [{entry['version_id']}] {label(entry['file'])}"
-
-def pack_release(entry):
-    """What makes a resource pack change: its version ID, since Modrinth repeats version numbers, and the file fields the .mrpack indexes."""
+    """A locked entry as reviewed: release, Modrinth version ID, file, short SHA-1, and where it runs."""
     file = entry["file"]
-    return entry["version_id"], file["filename"], file["url"], file["size"], file["hashes"]
+    where = "+".join(side for side in ("client", "server") if entry[side])
+    return f"{entry['version']} [{entry['version_id']}] {file['filename']} ({file['hashes']['sha1'][:8]}, {where})"
 
-def section_diff(before, after, section, summarize, release):
+def release(entry):
+    """What makes an entry change: its version ID, since Modrinth repeats version numbers, the file fields the .mrpack indexes, and where it runs."""
+    file = entry["file"]
+    return entry["version_id"], file["filename"], file["url"], file["size"], file["hashes"], entry["client"], entry["server"]
+
+def section_diff(before, after, section):
     """Added, removed, and changed entries of one lock list. An entry changed when its release value did."""
     old = {e["slug"]: e for e in before[section]}
     new = {e["slug"]: e for e in after[section]}
     lines = []
     for slug in sorted(old.keys() | new.keys()):
-        a, b = old.get(slug), new.get(slug)
-        if a is None:
-            lines.append(f"+ added    {slug} {summarize(b)}")
-        elif b is None:
-            lines.append(f"- removed  {slug} {summarize(a)}")
-        elif release(a) != release(b):
-            lines.append(f"~ changed  {slug} {summarize(a)} -> {summarize(b)}")
+        previous, current = old.get(slug), new.get(slug)
+        if previous is None:
+            lines.append(f"+ added    {slug} {summary(current)}")
+        elif current is None:
+            lines.append(f"- removed  {slug} {summary(previous)}")
+        elif release(previous) != release(current):
+            lines.append(f"~ changed  {slug} {summary(previous)} -> {summary(current)}")
     return lines
 
 def diff(before, after):
@@ -102,7 +99,6 @@ def diff(before, after):
         old, new = label(before[key]), label(after[key])
         if old != new:
             lines.append(f"~ changed  {key} {old} -> {new}")
-
-    lines += section_diff(before, after, MOD.section, summary, summary)
-    lines += section_diff(before, after, RESOURCE_PACK.section, pack_summary, pack_release)
+    for kind in KINDS:
+        lines += section_diff(before, after, kind.section)
     return lines

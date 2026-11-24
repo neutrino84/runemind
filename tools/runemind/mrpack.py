@@ -71,7 +71,9 @@ def client_overrides(pack):
     return templates
 
 def archive(pack):
-    """Export the lock and overlays; index mods and resource packs without embedding them."""
+    """Export the lock and overlays; index locked files without embedding them."""
+    overlay = deploy.overlay()
+    deploy.validate_datapack_names(overlay, pack)
     index = {
         "formatVersion": 1,
         "game": "minecraft",
@@ -83,7 +85,7 @@ def archive(pack):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zipped:
         zipped.writestr("modrinth.index.json", json.dumps(index, indent=2))
-        for name, data in deploy.overlay().items():
+        for name, data in overlay.items():
             zipped.writestr(f"overrides/{name}", data)
         for name, data in client_overrides(pack).items():
             zipped.writestr(name, data)

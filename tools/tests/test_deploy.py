@@ -1,9 +1,9 @@
-"""The config and datapack overlay: its keys, deterministic ZIPs, and the datapack folder contract."""
+"""The config and datapack overlay: its keys, deterministic ZIPs, the datapack folder contract, and locked-name collisions."""
 import io
 import os
 import zipfile
 
-from runemind import PackError, deploy
+from runemind import DATAPACK, PackError, deploy, mrpack
 
 from . import ProjectTest
 
@@ -60,3 +60,24 @@ class OverlayTest(ProjectTest):
         before = deploy.overlay()["datapacks/dp.zip"]
         self.datapack("dp", "v2")
         self.assertNotEqual(deploy.overlay()["datapacks/dp.zip"], before)
+
+class DatapackNamesTest(ProjectTest):
+    LOCKED = {"datapacks": [{"slug": "d", "file": {"filename": "Dungeons and Taverns.zip"}}]}
+
+    def test_distinct_names_and_other_overlay_keys_pass(self):
+        deploy.validate_datapack_names({"datapacks/dp.zip": b"", "config/Dungeons and Taverns.zip": b""}, self.LOCKED)
+
+    def test_a_local_name_matching_a_locked_name_is_refused_ignoring_case(self):
+        for local in ("Dungeons and Taverns", "dungeons and taverns"):
+            with self.subTest(local=local):
+                with self.assertRaisesRegex(PackError, f"local datapacks/{local}.zip and locked d "):
+                    deploy.validate_datapack_names({f"datapacks/{local}.zip": b""}, self.LOCKED)
+
+    def test_the_export_refuses_a_collision(self):
+        self.net.release("a", "1.0")
+        self.net.release("d", "1.0", project_kind=DATAPACK, filename="dp.zip")
+        self.manifest("a", datapacks=["d"])
+        pack = self.make_lock()
+        self.datapack("dp")
+        with self.assertRaisesRegex(PackError, "name collision"):
+            mrpack.archive(pack)

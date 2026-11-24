@@ -1,11 +1,11 @@
-"""Resolve the server target, Fabric mod releases, and resource pack releases into a lock document."""
+"""Resolve the server target and the Fabric mod, resource pack, and datapack releases into a lock document."""
 import json
 import urllib.parse
 import zipfile
 from collections import defaultdict
 
 from . import (
-    ENVIRONMENTS, HASHES, KINDS, LOCK_FILE, MANIFEST, MOD, MODRINTH_API, RESOURCE_PACK,
+    DATAPACK, ENVIRONMENTS, HASHES, KINDS, LOCK_FILE, MANIFEST, MOD, MODRINTH_API, RESOURCE_PACK,
     PackError, fabric, java, lock, mojang, require,
 )
 from .files import cached, get_json, read_json
@@ -26,14 +26,14 @@ class Blockers(list):
         return "\n".join(f"  - {text}" for text in dict.fromkeys(self))
 
 class Resolver:
-    """Walks the root mods and resource packs and their required dependencies, picking one release each."""
+    """Walks the root mods, resource packs, and datapacks and their required dependencies, picking one release each."""
 
     def __init__(self, minecraft, pins, blockers):
         self.minecraft = minecraft
         self.pins = pins    # slug -> version id, from the manifest and the lock
         self.blockers = blockers
         self.projects = {}  # id or slug -> project
-        self.picked = {}    # project id -> (project, version)
+        self.picked = {}    # project id -> (kind, project, version)
         self.requires = defaultdict(list)  # project id -> ids of the projects its release requires
 
     def project(self, identifier):
@@ -50,14 +50,14 @@ class Resolver:
             f"{requirer} needs {project['slug']} as a {kind.project_type}, but it is a {project['project_type']}.",
         )
         chosen = self.picked.get(project["id"])
-        current = chosen[1]["id"] if chosen else self.pins.get(project["slug"])
+        current = chosen[2]["id"] if chosen else self.pins.get(project["slug"])
         require(
             not (pinned and current and pinned != current),
             f"Conflicting pins for {project['slug']}: {pinned} vs {current}. --refresh drops locked pins, not manifest pins.",
         )
         if chosen:
+            require(chosen[0] is kind, f"{requirer} needs {project['slug']} in {kind.section}, but it is already in {chosen[0].section}.")
             return
-
         wanted = pinned or current
         version = (
             get_json(MODRINTH_API + "version/" + wanted)
@@ -69,8 +69,7 @@ class Resolver:
             and kind.loader in version["loaders"],
             f"Incompatible release: {project['slug']} {version['version_number']}",
         )
-        self.picked[project["id"]] = (project, version)
-
+        self.picked[project["id"]] = (kind, project, version)
         for dependency in version["dependencies"]:
             if dependency["dependency_type"] == "required":
                 self.blockers.catch(self.depend, kind, project, dependency)
@@ -85,8 +84,8 @@ class Resolver:
         self.requires[project["id"]].append(target)
 
     def check_conflicts(self):
-        versions = {version["id"] for _, version in self.picked.values()}
-        for project, version in self.picked.values():
+        versions = {version["id"] for _, _, version in self.picked.values()}
+        for _, project, version in self.picked.values():
             for dependency in version["dependencies"]:
                 if dependency["dependency_type"] != "incompatible":
                     continue
@@ -121,14 +120,14 @@ class Resolver:
 
     def require_client(self, dependent, dependency):
         """Raise unless Modrinth and Fabric allow the dependency on the client and the dependent's Fabric metadata requires it."""
-        project, version = self.picked[dependency["project_id"]]
+        _, project, version = self.picked[dependency["project_id"]]
         needs = f"{dependent['slug']} {dependent['version']} needs {dependency['slug']} {dependency['version']} on the client, but"
         side = environment(project, version)
         require(side == "server_only", f"{needs} Modrinth marks it {side}.")
-        needed = fabric_metadata(dependency["file"])
+        needed = archive_json(MOD, dependency["file"], "fabric.mod.json")
         require(needed.get("environment", "*") != "server", f"{needs} its Fabric environment is server.")
         require(
-            needed["id"] in fabric_metadata(dependent["file"]).get("depends", {}),
+            needed["id"] in archive_json(MOD, dependent["file"], "fabric.mod.json").get("depends", {}),
             f"{needs} {dependent['slug']} does not list {needed['id']} in its Fabric depends.",
         )
 
@@ -152,11 +151,12 @@ def primary_file(kind, project, version):
     require(candidates, f"No {kind.suffix} file: {project['slug']}")
     return next((f for f in candidates if f["primary"]), candidates[0])
 
-def fabric_metadata(file):
-    """The parsed fabric.mod.json of a mod file, read from the hash-verified download cache."""
-    lock.validate_file(file, MOD.suffix, HASHES)  # the file name becomes a cache path
-    with zipfile.ZipFile(cached(file)) as jar:
-        return json.loads(jar.read("fabric.mod.json"))
+def archive_json(kind, file, member):
+    """A JSON member at the root of a locked ZIP, read from the hash-verified download cache."""
+    name = lock.validate_file(file, kind.suffix, HASHES)  # the file name becomes a cache path
+    with zipfile.ZipFile(cached(file)) as archive:
+        require(member in archive.namelist(), f"No {member} at the root of {name}")
+        return json.loads(archive.read(member))
 
 def environment(project, version):
     """The release's Modrinth environment, else the project's if it declares exactly one."""
@@ -178,6 +178,8 @@ def environment(project, version):
 
 def lock_entry(kind, project, version):
     file = primary_file(kind, project, version)
+    if kind is DATAPACK:
+        archive_json(kind, file, "pack.mcmeta")  # also downloads and hash-verifies the ZIP the runtime will stage
     client, server = kind.fixed_placement or ENVIRONMENTS[environment(project, version)]
     return {
         "slug": project["slug"],
@@ -191,21 +193,20 @@ def lock_entry(kind, project, version):
     }
 
 def lock_sections(minecraft, locked, blockers):
-    """Resolve the manifest's mods and resource packs into lock entries by lock list, recording blockers. Writes no lock; may fill the download cache.
-
-    A manifest pin beats a locked pin for the same project, and is the only way to select a non-stable release.
+    """Resolve the manifest's mods, resource packs, and datapacks into lock entries by lock list, recording blockers. Writes no lock; may fill the download cache. A manifest pin beats a locked pin for the same project, and is the only way to select a non-stable release.
     """
     manifest = read_json(MANIFEST)
     resolver = Resolver(minecraft, {**locked, **manifest.get("pins", {})}, blockers)
-    for kind, slugs in ((MOD, manifest["roots"]), (RESOURCE_PACK, manifest.get("resourcepacks", []))):
+    for kind, slugs in (
+        (MOD, manifest["roots"]),
+        (RESOURCE_PACK, manifest.get("resourcepacks", [])),
+        (DATAPACK, manifest.get("datapacks", [])),
+    ):
         for slug in slugs:
             blockers.catch(resolver.add, kind, slug)
     resolver.check_conflicts()
-
     sections = {kind.section: [] for kind in KINDS}
-    kinds = {kind.project_type: kind for kind in KINDS}  # add() has checked every picked project's type
-    for project, version in resolver.picked.values():
-        kind = kinds[project["project_type"]]
+    for kind, project, version in resolver.picked.values():
         entry = blockers.catch(lock_entry, kind, project, version)
         if entry:
             sections[kind.section].append(entry)
@@ -221,8 +222,7 @@ def server_jar(minecraft, toolchain):
 
 def candidate(minecraft, loader, installer, toolchain, base=None, refresh=False):
     """Resolve the whole server target. Return (lock document, blockers); failed parts are absent.
-
-    A base lock for the same Minecraft version keeps its mod and resource pack releases (unless refresh)
+    A base lock for the same Minecraft version keeps its mod, resource pack, and datapack releases (unless refresh)
     and, when loader and installer are unchanged, its launcher. Without one, everything is new.
     Manifest pins apply either way.
     """

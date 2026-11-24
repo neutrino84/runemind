@@ -7,7 +7,7 @@ import os
 import shutil
 import zipfile
 
-from runemind import HASHES, PackError, files, lock, plan, runtime
+from runemind import DATAPACK, HASHES, PackError, RESOURCE_PACK, files, lock, plan, runtime
 
 from . import ProjectTest, versions
 
@@ -22,7 +22,7 @@ class RuntimeTest(ProjectTest):
         runtime.install()
 
     def propose(self, *roots, **options):
-        """Save a plan for the manifest (roots, and any resource packs or pins), publishing nothing."""
+        """Save a plan for the manifest (roots, and any resource packs, datapacks, or pins), publishing nothing."""
         self.manifest(*roots, **options)
         self.assertEqual(plan.create(), 0)
 
@@ -33,6 +33,17 @@ class RuntimeTest(ProjectTest):
         """Release b, and save the plan that adds it."""
         self.net.release("b", "1.0")
         self.propose("a", "b")
+
+    def release_datapack(self):
+        """Release datapack d. Return the runtime path that stages it."""
+        self.net.release("d", "1.0", project_kind=DATAPACK, filename="Dungeons and Taverns.zip")
+        return self.runtime / "datapacks/Dungeons and Taverns.zip"
+
+    def add_datapack(self):
+        """Release datapack d, save the plan that adds it, and return its runtime path."""
+        path = self.release_datapack()
+        self.propose("a", datapacks=["d"])
+        return path
 
     def test_install_writes_the_server_files_without_a_backup(self):
         self.assertEqual(self.jars(), ["a-1.0.jar"])
@@ -88,6 +99,19 @@ class RuntimeTest(ProjectTest):
             plan.create()
         self.assertFalse(plan.PLAN.exists())
 
+    def test_a_symlinked_datapacks_directory_is_refused(self):
+        (self.root / "elsewhere").mkdir()
+        (self.runtime / "datapacks").symlink_to(self.root / "elsewhere")
+        with self.assertRaisesRegex(PackError, "symlinked datapacks"):
+            runtime.install()
+
+    def test_a_symlinked_runtime_directory_is_refused(self):
+        moved = self.root / "moved"
+        self.runtime.rename(moved)
+        self.runtime.symlink_to(moved)
+        with self.assertRaisesRegex(PackError, "symlinked runtime"):
+            runtime.install()
+
     def test_apply_publishes_the_plan_everywhere_and_promotes_the_lock_last(self):
         self.add_b()
         self.assertEqual(list(plan.changes(self.base, plan.read(plan.PLAN)))[-1], lock.LOCK_FILE)
@@ -99,7 +123,7 @@ class RuntimeTest(ProjectTest):
         self.assertEqual(sorted(entry["path"] for entry in index["files"]), ["mods/a-1.0.jar", "mods/b-1.0.jar"])
 
     def test_a_resource_pack_publishes_only_the_mrpack_and_the_lock(self):
-        self.net.release("faithful", "26.2", pack=True, filename="Faithful 32x - 26.2.zip")
+        self.net.release("faithful", "26.2", project_kind=RESOURCE_PACK, filename="Faithful 32x - 26.2.zip")
         self.propose("a", resourcepacks=["faithful"])
         self.assertEqual(list(plan.changes(self.base, plan.read(plan.PLAN))), [self.root / "pack.mrpack", lock.LOCK_FILE])
 
@@ -121,6 +145,71 @@ class RuntimeTest(ProjectTest):
         before = self.output.getvalue()
         runtime.install()
         self.assertEqual(self.output.getvalue(), before + "Server files installed. No server was started.\n")
+
+    def test_a_locked_datapack_is_staged_for_the_server_and_indexed_for_the_client(self):
+        path = self.add_datapack()
+        plan.apply(plan.PLAN)
+        (entry,) = lock.read()["datapacks"]
+        self.assertTrue(files.intact(path, entry["file"]))
+        with zipfile.ZipFile(self.root / "pack.mrpack") as archive:
+            self.assertFalse([name for name in archive.namelist() if name.endswith(".zip")])
+            index = json.loads(archive.read("modrinth.index.json"))
+        (listed,) = [item for item in index["files"] if item["path"].startswith("datapacks/")]
+        self.assertEqual(listed["path"], "datapacks/Dungeons and Taverns.zip")
+        self.assertEqual(listed["env"], {"client": "unsupported", "server": "required"})
+
+        before = self.output.getvalue()
+        runtime.install()
+        self.assertEqual(self.output.getvalue(), before + "Server files installed. No server was started.\n")
+
+    def test_dropping_a_datapack_removes_its_copy_but_not_other_zips(self):
+        self.datapack("dp")
+        path = self.add_datapack()
+        plan.apply(plan.PLAN)
+        self.propose("a")
+        plan.apply(plan.PLAN)
+        self.assertFalse(path.exists())
+        self.assertTrue((self.runtime / "datapacks/dp.zip").is_file())
+        self.assertEqual(lock.read()["datapacks"], [])
+
+    def test_a_hand_changed_datapack_is_not_removed(self):
+        path = self.add_datapack()
+        plan.apply(plan.PLAN)
+        self.propose("a")
+        path.write_bytes(b"patched")
+        with self.assertRaisesRegex(PackError, "Changed by hand"):
+            plan.apply(plan.PLAN)
+        self.assertEqual(path.read_bytes(), b"patched")
+
+    def test_an_identical_datapack_already_in_place_is_adopted(self):
+        path = self.release_datapack()
+        (release,) = self.net.releases["d"]
+        path.parent.mkdir()
+        path.write_bytes(self.net.routes[release["files"][0]["url"]])
+        self.propose("a", datapacks=["d"])
+        self.assertNotIn(path, plan.changes(self.base, plan.read(plan.PLAN)))
+
+    def test_plan_blocks_a_local_datapack_named_like_a_locked_one_ignoring_case(self):
+        self.release_datapack()
+        self.datapack("dungeons and taverns")
+        self.manifest("a", datapacks=["d"])
+        with self.assertRaisesRegex(PackError, "name collision"):
+            plan.create()
+        self.assertFalse(plan.PLAN.exists())
+
+    def test_install_blocks_when_a_local_datapack_takes_a_locked_name(self):
+        self.add_datapack()
+        plan.apply(plan.PLAN)
+        self.datapack("Dungeons and Taverns")
+        with self.assertRaisesRegex(PackError, "name collision"):
+            runtime.install()
+
+    def test_rollback_removes_a_staged_datapack(self):
+        path = self.add_datapack()
+        plan.apply(plan.PLAN)
+        (folder,) = (self.runtime / "backups").iterdir()
+        runtime.rollback(folder.name)
+        self.assertFalse(path.exists())
 
     def test_apply_backs_up_what_it_touches_but_not_the_runtime_lock(self):
         self.add_b()
