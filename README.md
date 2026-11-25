@@ -8,8 +8,6 @@ A Fabric-only RPG modpack for Minecraft **26.2**, with a planned custom integrat
 
 Implemented and covered by offline tests only. Not yet verified end to end: a real `upgrade apply` or `rollback`, a server start, datapack loading, or a Prism import of the `.mrpack`. A successful export proves neither installability nor Fabric dependency-range compatibility. The integration mod (`mod/`) is not started.
 
-Prominence II is a separate server. This tooling never touches it.
-
 ## Layout
 
 ```text
