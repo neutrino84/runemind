@@ -1,0 +1,109 @@
+{
+  "injectors": {},
+  "regex_injectors": {
+    "^nova_structures:chests/(?:toxic_lair/toxic_(?:boss|ominous)_vault|trident_trial_monument/ttm_boss_vault_(?:heart|trident)|sealing_halls/vault_(?:boss|ominous)|lone_citadel/c_vault_boss|shrine/(?:combat_shrine/vault_ominous|tier_6/ominous_vault|vault_shrine_ominous)|end_castle/(?:greater_loot|vault_(?:brigattine|galleon|slope)))$": {
+      "rolls": 3.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        { "id": "#rpg_series:loot_tier/tier_2_weapons", "weight": 60, "enchant": { "min_power": 16, "max_power": 26 } },
+        { "id": "#rpg_series:loot_tier/tier_2_armors", "weight": 40, "enchant": { "min_power": 16, "max_power": 26 } },
+        { "id": "#rpg_series:loot_tier/tier_2_accessories", "weight": 60 },
+        { "id": "#rpg_series:loot_tier/tier_2_relics", "weight": 40 },
+        { "id": "#rpg_series:loot_tier/tier_3_weapons", "weight": 70, "enchant": { "min_power": 20, "max_power": 30 } },
+        { "id": "#rpg_series:loot_tier/tier_3_armors", "weight": 50, "enchant": { "min_power": 20, "max_power": 30 } },
+        { "id": "#rpg_series:loot_tier/tier_3_accessories", "weight": 70 },
+        { "id": "#rpg_series:loot_tier/tier_3_relics", "weight": 50 },
+        { "id": "#rpg_series:loot_tier/tier_4_weapons", "weight": 20, "enchant": { "min_power": 22, "max_power": 30 } },
+        { "id": "#rpg_series:loot_tier/tier_4_accessories", "weight": 10 },
+        { "id": "#rpg_series:loot_tier/tier_4_relics", "weight": 30 },
+        { "id": "arsenal:unique_claymore_1", "weight": 10 },
+        { "id": "arsenal:unique_dagger_1", "weight": 10 },
+        { "id": "arsenal:unique_longbow_1", "weight": 10 },
+        { "id": "arsenal:unique_staff_damage_1", "weight": 10 },
+        { "id": "arsenal:unique_staff_heal_1", "weight": 10 },
+        { "id": "arsenal:unique_shield_1", "weight": 10 },
+        { "id": "advancednetherite:netherite_iron_ingot", "weight": 6, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_gold_ingot", "weight": 3, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 2, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 1, "filters": ["#advancednetherite:netherite_ingots"] }
+      ]
+    },
+    "^(?:minecraft:chests/pillager_outpost|nova_structures:chests/(?:pillager_outpost_treasure|illager_outpost_weaponry|illager_hideout_(?:heart_loot|weaponry|tresure)|toxic_lair/toxic_vault|trident_trial_monument/ttm_common_vault|sealing_halls/vault|lone_citadel/c_vault|shrine/(?:combat_shrine/vault|tier_6/normal_vault|shrine_lesser_ominous)|cave_chambers/cave_chamber_dungeon_vault|creeping_crypt/vault_creeping|end_castle/(?:lesser_loot|treasure_lighthouse)|nether_keep/vault_keep|nether_port/nether_port_vault|piglin_donjon/vault_piglin_donjon|piglin_outstation/(?:outstation_treasure|vault_piglin_outstation)))$": {
+      "rolls": 2.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        { "id": "#rpg_series:loot_tier/tier_1_weapons", "weight": 50, "enchant": { "min_power": 8, "max_power": 18 } },
+        { "id": "#rpg_series:loot_tier/tier_1_armors", "weight": 30, "enchant": { "min_power": 8, "max_power": 18 } },
+        { "id": "#rpg_series:loot_tier/tier_1_accessories", "weight": 120 },
+        { "id": "#rpg_series:loot_tier/tier_1_relics", "weight": 20 },
+        { "id": "#rpg_series:loot_tier/tier_2_weapons", "weight": 50, "enchant": { "min_power": 15, "max_power": 25 } },
+        { "id": "#rpg_series:loot_tier/tier_2_armors", "weight": 30, "enchant": { "min_power": 15, "max_power": 25 } },
+        { "id": "#rpg_series:loot_tier/tier_2_accessories", "weight": 50 },
+        { "id": "#rpg_series:loot_tier/tier_2_relics", "weight": 20 },
+        { "id": "#rpg_series:loot_tier/tier_3_weapons", "weight": 10, "enchant": { "min_power": 18, "max_power": 28 } },
+        { "id": "#rpg_series:loot_tier/tier_3_armors", "weight": 10, "enchant": { "min_power": 18, "max_power": 28 } },
+        { "id": "#rpg_series:loot_tier/tier_3_accessories", "weight": 10 },
+        { "id": "advancednetherite:netherite_iron_ingot", "weight": 6, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_gold_ingot", "weight": 3, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 2, "filters": ["#advancednetherite:netherite_ingots"] },
+        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 1, "filters": ["#advancednetherite:netherite_ingots"] }
+      ]
+    },
+    "^(?!.*[/_]pots?(?:[/_]|$))(?:minecraft:chests/(?!trial_chambers/reward(?:[/_]|$)).+|ctov:chests/(?!village/village_(?:bakery|smith)$).+|nova_structures:chests/.+)$": {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "entries": [
+        { "id": "runes:arcane_stone", "weight": 125 },
+        { "id": "runes:fire_stone", "weight": 125 },
+        { "id": "runes:frost_stone", "weight": 125 },
+        { "id": "runes:healing_stone", "weight": 125 },
+        { "id": "jewelry:copper_ring", "weight": 160 },
+        { "id": "jewelry:iron_ring", "weight": 140 },
+        { "id": "jewelry:gold_ring", "weight": 110 },
+        { "id": "jewelry:emerald_necklace", "weight": 70 },
+        { "id": "relics_rpgs:lesser_evasion", "weight": 70 },
+        { "id": "relics_rpgs:lesser_use_damage", "weight": 70 },
+        { "id": "relics_rpgs:lesser_use_ranged", "weight": 70 },
+        { "id": "relics_rpgs:lesser_use_spell_power", "weight": 70 },
+        { "id": "relics_rpgs:lesser_use_health", "weight": 70 },
+        { "id": "relics_rpgs:lesser_roll", "weight": 25 },
+        { "id": "relics_rpgs:lesser_proc_frost_healing", "weight": 25 },
+        { "id": "jewelry:jade_ring", "weight": 25 },
+        { "id": "jewelry:sapphire_necklace", "weight": 25 },
+        { "id": "minecraft:chainmail_chestplate", "weight": 70 },
+        { "id": "archers:archer_armor_feet", "weight": 70 },
+        { "id": "wizards:wizard_robe_head", "weight": 70 },
+        { "id": "rogues:iron_dagger", "weight": 70 },
+        { "id": "paladins:iron_mace", "weight": 70 },
+        { "id": "immersive_aircraft:sail", "weight": 40 },
+        { "id": "immersive_aircraft:hull", "weight": 40 },
+        { "id": "immersive_aircraft:propeller", "weight": 14 },
+        { "id": "minecraft:amethyst_shard", "weight": 40 },
+        { "id": "minecraft:gold_ingot", "weight": 40 },
+        { "id": "minecraft:charcoal", "weight": 22 },
+        { "id": "advancednetherite:netherite_iron_ingot", "weight": 12 },
+        { "id": "advancednetherite:netherite_gold_ingot", "weight": 6 },
+        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 4 },
+        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 2 }
+      ]
+    },
+    "^(?!minecraft:chests/(?:village/|trial_chambers/reward_(?:ominous_)?(?:common|rare|unique)$))[a-z0-9_.-]+:chests/(?!(?:.*[/_])?pots?(?:[/_]|$)).+$": {
+      "rolls": 0.01,
+      "bonus_rolls": 0.0,
+      "entries": [
+        { "id": "advancednetherite:netherite_iron_ingot", "weight": 6 },
+        { "id": "advancednetherite:netherite_gold_ingot", "weight": 3 },
+        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 2 },
+        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 1 }
+      ]
+    }
+  },
+  "fallback": {
+    "rolls_multiplier": 0.0,
+    "max_rolls": 1.0,
+    "tables": "~:chests/",
+    "blacklist": [],
+    "skip_tables_with_rpg_loot": false,
+    "entries": []
+  }
+}
