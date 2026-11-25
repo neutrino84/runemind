@@ -73,8 +73,8 @@ key_key.immersive_aircraft.multi_control_throttle_down:key.keyboard.unknown
 key_key.immersive_aircraft.multi_control_pull:key.keyboard.unknown
 key_key.immersive_aircraft.multi_control_push:key.keyboard.unknown
 key_key.immersive_aircraft.multi_use:key.keyboard.unknown
-key_key.immersive_aircraft.dismount:key.keyboard.unknown
-key_key.immersive_aircraft.boost:key.keyboard.unknown
+key_key.immersive_aircraft.dismount:key.keyboard.n
+key_key.immersive_aircraft.boost:key.keyboard.v
 key_key.immersive_aircraft.mouse_control:key.keyboard.unknown
 key_key.immersive_aircraft.free_look:key.keyboard.unknown
 key_gui.xaero_pac_key_open_menu:key.keyboard.apostrophe
