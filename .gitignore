@@ -32,5 +32,6 @@ __pycache__/
 !/mod/gradle/wrapper/gradle-wrapper.jar
 
 /upstream/
+/datapacks/
 
 # runtime/ and downloads/ live outside this repository, so no rules are needed.

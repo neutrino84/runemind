@@ -27,6 +27,7 @@ Prominence II is a separate server. This tooling never touches it.
 │   │   ├── server.properties  Enforced keys (server only; no secrets; not in the .mrpack)
 │   │   └── sources.json     Optional per-release source overrides and records
 │   ├── tools/               build.py, the runemind/ package, and tests/
+│   ├── datapacks/           Unpacked locked datapacks, scratch copies for reading (outside Git)
 │   └── upstream/            Clones of mod sources, for reading (outside Git)
 ├── runtime/                 Server files, worlds, backups (outside Git)
 │   ├── mods/, config/, datapacks/
@@ -56,7 +57,7 @@ cd /var/lib/runemind/project
 python3 tools/build.py lock 26.2 0.19.5 temurin-25.0.5+8   # first time only; reads pack/mods.json, writes pack/mods.lock.json
 python3 tools/build.py build                               # writes /var/lib/runemind/runemind-0.1.0.mrpack
 python3 tools/build.py install                             # mods, config, datapacks, server.properties, launcher, serve.sh; starts nothing
-python3 tools/build.py upstream                            # optional; clones available mod sources for reading
+python3 tools/build.py upstream                            # optional; clones mod sources and unpacks locked datapacks, for reading
 /var/lib/runemind/serve.sh                                 # foreground server; see "Running the server"
 ```
 
@@ -132,7 +133,7 @@ Datapacks listed under `datapacks` in the manifest are Modrinth releases. They a
 | `build` | Export the `.mrpack` from the lock, with config and pack datapack ZIPs under `overrides/` and client defaults under `client-overrides/`; locked files are referenced by URL. Derived and regenerable, so no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
 | `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves fresh (manifest pins still apply) and reports every blocker in one pass, or the changes if none. | `downloads/` only |
 | `install` | Under the runtime lock, verify Java, installed JARs and locked datapacks, and the launcher, then add what is missing, deploy config, datapack ZIPs, and `server.properties`, and write `serve.sh`. No backup. Never overwrites or removes unmanaged or hand-changed JARs or locked datapack ZIPs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
-| `upstream` | Clone available HTTPS source repositories (with submodules) into `upstream/<slug>`. Skips existing folders and mods with no source link or override. Mods only. | `upstream/` |
+| `upstream` | Clone available HTTPS source repositories (with submodules) into `upstream/<slug>`, and unpack each locked datapack's ZIP, taken from the verified download cache, into `datapacks/<slug>/`. Skips existing folders and mods with no source link or override. No runtime lock; never touches `runtime/`. | `upstream/`, `datapacks/`, `downloads/` |
 
 Moving the target Minecraft, loader, or Java is a reviewed change that should follow a passing `check`.
 
@@ -257,6 +258,8 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 `repository` is the only field the tooling reads; `commit` and `evidence` are records for you. Never record a branch or `HEAD` as `commit`, and never guess tags.
 
+`datapacks/<slug>/` holds a locked datapack's ZIP, extracted from the hash-verified download cache (fetched only if missing). It is a scratch copy for reading and tuning experiments, not a deployment input: nothing in a plan, `install`, `apply`, `build`, or the world reads it, so editing it changes none of them. An existing folder is never touched and the cache is not consulted for it, so local edits survive. Because the name is the slug alone, an upgrade to a new release does not re-extract it, and the folder keeps the old release's contents. To pick up a new release, delete the folder and run `upstream` again. Locked datapacks keep their own licenses (the lock records Dungeons and Taverns as All Rights Reserved): keep the folder out of Git, and check the project page before reusing any of it under `pack/datapacks/`.
+
 ## In-game testing
 
 ```
@@ -267,7 +270,7 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 - Upstream mods stay unmodified. Prefer config, datapacks, and supported APIs; use mixins only when necessary.
 - Updates are deliberate: `upgrade plan` then `upgrade apply` is the only path to new releases.
-- Runtime data, secrets, caches, upstream clones, and build outputs stay out of Git.
+- Runtime data, secrets, caches, upstream clones, unpacked datapacks, and build outputs stay out of Git.
 - Never run Minecraft as root or launch duplicate instances.
 
 ## Open items
@@ -282,4 +285,4 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 - Datapack loading is unverified on a real server and Prism client, for pack and locked datapacks alike. That `runtime/` is Global Packs' instance folder on a dedicated server, and that Prism skips a client-unsupported locked datapack, are inferred, not observed.
 - A worldgen datapack affects only newly generated chunks. A plain `rollback` leaves terrain it generated; `--world` rewinds the whole world. Overlap between Dungeons and Taverns, Village Taverns, and the worldgen mods is unreviewed.
 - Resource pack enabling is unverified on 26.2: the `file/<filename>` ID, pack order (later entries are expected to win), a partial `options.txt`, and incompatible-pack handling. Ground truth is a fresh client's own `options.txt` after enabling the packs in the UI.
-- Per-slug refresh is out of scope, and pre-release support is limited to explicit pins. `upstream` does not clone resource pack or datapack sources. The Gradle toolchain for `mod/` is not set up.
+- Per-slug refresh is out of scope, and pre-release support is limited to explicit pins. `upstream` unpacks locked datapack ZIPs but does not fetch resource packs or any datapack's source repository, and it has no per-slug filter. The Gradle toolchain for `mod/` is not set up.

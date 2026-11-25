@@ -1,8 +1,12 @@
-"""Upstream source clones. The repository is a sources.json override, else the Modrinth source link."""
+"""Upstream material for reading: mod source clones and unpacked locked datapacks. A clone's repository is a sources.json override, else the Modrinth source link."""
 import os
+import shutil
 import subprocess
+import tempfile
+import zipfile
+from functools import partial
 
-from . import MODRINTH_API, SOURCE_PINS, UPSTREAM, PackError, files, require
+from . import MODRINTH_API, SOURCE_PINS, UNPACKED, UPSTREAM, PackError, files, require
 
 def overrides():
     reviewed = files.read_json(SOURCE_PINS) if SOURCE_PINS.exists() else {}
@@ -39,23 +43,42 @@ def clone(url, folder):
     except OSError as error:
         raise PackError(f"Cannot run git: {error}") from error
 
-def clone_missing(entries):
-    """Clone mods with source URLs into upstream/<slug>. Existing folders are never touched."""
+def clone_source(entry, reviewed, folder):
+    """Clone the mod's source repository into the folder. Return the status to report."""
+    url = repository(entry, reviewed)
+    if url is None:
+        return "skipped (no Modrinth source link)"
+    clone(url, folder)
+    return "cloned"
+
+def unpack(entry, folder):
+    """Extract a locked datapack's verified ZIP into a staging folder, then rename it to the folder, so a failure leaves nothing behind."""
+    archive = files.cached(entry["file"])
+    folder.parent.mkdir(exist_ok=True)
+    staging = tempfile.mkdtemp(dir=folder.parent, suffix=".part")
+    try:
+        with zipfile.ZipFile(archive) as zipped:
+            zipped.extractall(staging)  # drops absolute and ".." parts of member names
+        os.rename(staging, folder)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    return "unpacked"
+
+def fetch_missing(pack):
+    """Clone each mod's source into upstream/<slug> and unpack each locked datapack into datapacks/<slug>. Existing folders are never touched.
+
+    An unpacked datapack is a scratch copy for reading and experiments. Nothing in a plan, deployment, or export reads it.
+    """
     reviewed = overrides()
+    jobs = [(UPSTREAM / entry["slug"], partial(clone_source, entry, reviewed)) for entry in pack["mods"]]
+    jobs += [(UNPACKED / entry["slug"], partial(unpack, entry)) for entry in pack["datapacks"]]
     failures = []
-    for entry in entries:
-        slug = entry["slug"]
-        folder = UPSTREAM / slug
+    for folder, fetch in jobs:
         if folder.exists():
-            print(f"{slug}: already present")
+            print(f"{folder.name}: already present")
             continue
         try:
-            url = repository(entry, reviewed)
-            if url is None:
-                print(f"{slug}: skipped (no Modrinth source link)")
-                continue
-            clone(url, folder)
-            print(f"{slug}: cloned")
+            print(f"{folder.name}: {fetch(folder)}")
         except PackError as error:
-            failures.append(f"  - {slug}: {error}")
-    require(not failures, "Not cloned:\n" + "\n".join(failures))
+            failures.append(f"  - {folder.name}: {error}")
+    require(not failures, "Not fetched:\n" + "\n".join(failures))

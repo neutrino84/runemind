@@ -28,6 +28,8 @@ PATHS = {
     "PACK_DATAPACKS": "pack/datapacks",
     "PACK_PROPERTIES": "pack/server.properties",
     "SOURCE_PINS": "pack/sources.json",
+    "UPSTREAM": "upstream",
+    "UNPACKED": "datapacks",
     "PLAN": "plan.json",
     "CACHE": "downloads",
     "TOOLCHAINS": "toolchains",

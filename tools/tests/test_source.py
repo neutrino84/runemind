@@ -1,16 +1,15 @@
-"""Upstream repository selection and clone arguments."""
+"""Upstream repository selection, clone arguments, and unpacking locked datapacks."""
+import hashlib
+import shutil
 from unittest import mock
-from runemind import MODRINTH_API, PackError, source
+from runemind import DATAPACK, HASHES, MODRINTH_API, PackError, source
 
-from . import ProjectTest
+from . import ProjectTest, zip_json
 
 ENTRY = {"slug": "a", "project_id": "id-a", "version_id": "a-1.0"}
+PACK = {"mods": [ENTRY], "datapacks": []}
 
 class SourceTest(ProjectTest):
-    def setUp(self):
-        super().setUp()
-        self.patch(source, "UPSTREAM", self.root / "upstream")
-
     def link(self, url, slug="a"):
         project_id = f"id-{slug}"
         self.net.respond(MODRINTH_API + "project/" + project_id, {"id": project_id, "slug": slug, "source_url": url})
@@ -54,28 +53,103 @@ class SourceTest(ProjectTest):
     def test_sources_file_must_contain_an_object(self):
         source.SOURCE_PINS.write_text("[]")
         with self.assertRaisesRegex(PackError, "must contain an object"):
-            source.clone_missing([ENTRY])
+            source.fetch_missing(PACK)
 
-    def test_clone_missing_skips_an_absent_link_and_continues(self):
+    def test_fetch_skips_an_absent_link_and_continues(self):
         self.link(None)
         self.link("https://example.com/b", slug="b")
         other = {"slug": "b", "project_id": "id-b", "version_id": "b-1.0"}
         clone = mock.Mock()
         self.patch(source, "clone", clone)
-        source.clone_missing([ENTRY, other])
+        source.fetch_missing({**PACK, "mods": [ENTRY, other]})
         clone.assert_called_once_with("https://example.com/b", self.root / "upstream/b")
         self.assertIn("a: skipped (no Modrinth source link)", self.output.getvalue())
         self.assertIn("b: cloned", self.output.getvalue())
 
-    def test_clone_missing_reports_failed_clones(self):
+    def test_fetch_reports_failed_clones(self):
         self.link("https://gitlab.com/team/mod")
         failure = source.subprocess.CalledProcessError(128, ["git", "clone"])
         self.patch(source.subprocess, "run", mock.Mock(side_effect=failure))
         with self.assertRaisesRegex(PackError, "a: git clone failed"):
-            source.clone_missing([ENTRY])
+            source.fetch_missing(PACK)
 
     def test_clone_fetches_submodules(self):
         run = mock.Mock()
         self.patch(source.subprocess, "run", run)
         source.clone("https://gitlab.com/team/mod", self.root / "upstream/a")
         self.assertIn("--recurse-submodules", run.call_args.args[0])
+
+class UnpackTest(ProjectTest):
+    def setUp(self):
+        super().setUp()
+        self.net.release("a", "1.0")
+        self.net.release("d", "1.0", project_kind=DATAPACK, filename="Dungeons and Taverns.zip")
+        self.manifest("a", datapacks=["d"])
+        self.pack = self.make_lock()
+        (self.entry,) = self.pack["datapacks"]
+        self.folder = self.root / "datapacks" / "d"
+        self.net.requests.clear()
+
+    def fetch(self, pack=None):
+        """Fetch the datapacks of a lock (the one from setUp unless given), leaving its mods out."""
+        source.fetch_missing({"mods": [], "datapacks": (pack or self.pack)["datapacks"]})
+
+    def test_unpack_extracts_the_cached_zip_into_a_slug_named_folder(self):
+        self.fetch()
+        self.assertEqual((self.folder / "pack.mcmeta").read_text(), '{"pack": {}}')
+        self.assertEqual([path.name for path in self.folder.parent.iterdir()], ["d"])
+        self.assertIn("d: unpacked", self.output.getvalue())
+        self.assertFalse(self.net.requests)
+
+    def test_a_cold_cache_downloads_the_exact_locked_file(self):
+        shutil.rmtree(self.root / "downloads")
+        self.fetch()
+        self.assertEqual(self.net.requests, [self.entry["file"]["url"]])
+        self.assertTrue((self.folder / "pack.mcmeta").is_file())
+
+    def test_an_existing_folder_keeps_local_edits_without_touching_the_cache(self):
+        self.fetch()
+        (self.folder / "pack.mcmeta").write_text("edited")
+        shutil.rmtree(self.root / "downloads")
+        self.fetch()
+        self.assertEqual((self.folder / "pack.mcmeta").read_text(), "edited")
+        self.assertFalse(self.net.requests)
+        self.assertFalse((self.root / "downloads").exists())
+
+    def test_an_existing_folder_is_kept_when_the_release_changes(self):
+        self.fetch()
+        self.net.release("d", "2.0", project_kind=DATAPACK, published="2026-02-01")
+        newer, blockers = self.candidate(self.pack, refresh=True)
+        self.assertFalse(blockers)
+        self.net.requests.clear()
+        self.fetch(newer)
+        self.assertIn("d: already present", self.output.getvalue())
+        self.assertFalse(self.net.requests)
+
+    def test_a_hash_mismatch_is_reported_and_leaves_nothing(self):
+        shutil.rmtree(self.root / "downloads")
+        self.net.routes[self.entry["file"]["url"]] = b"tampered"
+        with self.assertRaisesRegex(PackError, "Hash/size mismatch: Dungeons and Taverns.zip"):
+            self.fetch()
+        self.assertFalse((self.root / "datapacks").exists())
+
+    def test_a_member_name_cannot_escape_the_tree(self):
+        content = zip_json("../../escape.txt", {})
+        url = "https://cdn.test/escape.zip"
+        self.net.routes[url] = content
+        hashes = {name: hashlib.new(name, content).hexdigest() for name in HASHES}
+        entry = {"file": {"filename": "escape.zip", "url": url, "size": len(content), "hashes": hashes}}
+        folder = self.root / "datapacks/escape"
+        source.unpack(entry, folder)
+        self.assertTrue((folder / "escape.txt").is_file())
+        self.assertFalse((self.root / "escape.txt").exists())
+        self.assertFalse((self.root / "datapacks/escape.txt").exists())
+
+    def test_a_failed_clone_is_reported_after_the_datapack_is_unpacked(self):
+        self.net.respond(MODRINTH_API + "project/id-a", {"id": "id-a", "slug": "a", "source_url": "https://gitlab.com/team/mod"})
+        failure = source.subprocess.CalledProcessError(128, ["git", "clone"])
+        self.patch(source.subprocess, "run", mock.Mock(side_effect=failure))
+        with self.assertRaisesRegex(PackError, "Not fetched:\n  - a: git clone failed"):
+            source.fetch_missing(self.pack)
+        self.assertTrue(self.folder.is_dir())
+    

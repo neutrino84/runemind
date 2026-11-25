@@ -34,7 +34,7 @@ def main():
     rollback_parser.set_defaults(run=lambda a: runtime.rollback(a.backup, a.world))
     rollback_parser.add_argument("backup", help="folder name under runtime/backups/, or a path")
     rollback_parser.add_argument("--world", action="store_true", help="also replace the world with the backup's copy")
-    command("upstream", "clone each mod's source repository into upstream/ if missing", lambda _: source.clone_missing(lock.read()["mods"]))
+    command("upstream", "clone each mod's source into upstream/ and unpack each locked datapack into datapacks/, if missing", lambda _: source.fetch_missing(lock.read()))
     check_parser = command("check", "read-only: could the lock move to another Minecraft version?", lambda a: check.run(a.minecraft, a.loader, a.java))
     check_parser.add_argument("minecraft")
     check_parser.add_argument("loader", nargs="?", help="default: newest stable loader")
