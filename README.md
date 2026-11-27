@@ -16,6 +16,7 @@ Implemented and covered by offline tests only. Not yet verified end to end: a re
 ├── downloads/               Verified download cache, <sha1>/<filename> (outside Git)
 ├── reference/               Material for reading, never a build input (outside Git)
 │   ├── datapacks/           Unpacked locked datapacks, scratch copies for reading
+│   ├── minecraft/<version>/ Decompiled source, resources, and data reports of the locked Minecraft version
 │   └── upstream/            Clones of mod sources: default branch, no submodules, not pinned
 ├── project/                 This repository
 │   ├── mod/                 Integration mod (not present yet)
@@ -44,7 +45,7 @@ Implemented and covered by offline tests only. Not yet verified end to end: a re
 
 - Host `is-compute-01`, container `prominence-ii`, user `minecraft` (never root).
 - Python 3.9+, standard library only.
-- `git`, `bash`, and `flock` (util-linux), and network access to Modrinth, GitHub, GitLab, Mojang, and Fabric.
+- `git`, `bash`, and `flock` (util-linux), and network access to Modrinth, GitHub, GitLab, Mojang, Fabric, and Maven Central.
 - A Java toolchain unpacked under `toolchains/`, new enough for the target Minecraft version.
 
 ## Quick start
@@ -134,6 +135,7 @@ Datapacks listed under `datapacks` in the manifest are Modrinth releases. They a
 | `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves fresh (manifest pins still apply) and reports every blocker in one pass, or the changes if none. | `downloads/` only |
 | `install` | Under the runtime lock, verify Java, installed JARs and locked datapacks, and the launcher, then add what is missing, deploy config, datapack ZIPs, and `server.properties`, and write `serve.sh`. No backup. Never overwrites or removes unmanaged or hand-changed JARs or locked datapack ZIPs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
 | `upstream` | Clone available HTTPS source repositories (default branch, no submodules) into `reference/upstream/<slug>`, and unpack each locked datapack's ZIP, taken from the verified download cache, into `reference/datapacks/<slug>/`. Skips existing folders and mods with no source link or override. No runtime lock; never touches `runtime/`. | `reference/`, `downloads/` |
+| `reference` | Decompile the locked Minecraft server and client with the pinned Vineflower, extract their resources, and run Mojang's data generator for the server's reports, into `reference/minecraft/<version>/`. Refuses an existing version folder. No runtime lock; never touches `runtime/`. | `reference/minecraft/<version>/`, `downloads/` |
 
 Moving the target Minecraft, loader, or Java is a reviewed change that should follow a passing `check`.
 
@@ -262,6 +264,25 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 `reference/datapacks/<slug>/` holds a locked datapack's ZIP, extracted from the hash-verified download cache (fetched only if missing). It is a scratch copy for reading and tuning experiments, not a deployment input: nothing in a plan, `install`, `apply`, `build`, or the world reads it, so editing it changes none of them. An existing folder is never touched and the cache is not consulted for it, so local edits survive. Because the name is the slug alone, an upgrade to a new release does not re-extract it, and the folder keeps the old release's contents. To pick up a new release, delete the folder and run `upstream` again. Locked datapacks keep their own licenses (the lock records Dungeons and Taverns as All Rights Reserved): keep the folder outside the repository, and check the project page before reusing any of it under `pack/datapacks/`.
 
+## Minecraft reference
+
+`build.py reference` writes `reference/minecraft/<lock version>/` for reading vanilla code and data. Nothing in a plan, deployment, or export reads it.
+
+```text
+server/source/      decompiled .java (Vineflower, no library classpath)
+server/resources/   the server JAR's non-class files, including data/
+server/reports/     Mojang's data generator run with --reports (blocks, items, registries, commands, ...)
+client/source/      decompiled client .java
+client/resources/   the client JAR's non-class files, including assets/
+provenance.json     version, JAR records, Java, decompiler pin, generator flags
+```
+
+- It builds in `<version>.part` and renames on success, so a failure leaves nothing. An existing version folder is refused: delete it to rebuild, for example after moving the lock to a new Minecraft version.
+- The server comes from the lock's record and the client from Mojang's version JSON, both through the hash-checked cache. The bundle's single inner JAR is read as a ZIP; no Mojang code runs to extract it.
+- Vineflower only reads bytecode. The data generator does run Mojang code outside `serve.sh`: `net.minecraft.data.Main` from the server bundle, in a scratch folder under `reference/minecraft/` because the bundler unpacks its libraries into its working directory. It never runs in `runtime/` and starts no server.
+- `VINEFLOWER` in `tools/runemind/reference.py` pins Vineflower's size and SHA-1. Each Java run is capped at 3 GB of heap because the container is shared with Prominence II.
+- Keep the output local and out of Git. Mojang's terms for decompiled code have not been reviewed.
+
 ## In-game testing
 
 ```
@@ -272,12 +293,13 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 - Upstream mods stay unmodified. Prefer config, datapacks, and supported APIs; use mixins only when necessary.
 - Updates are deliberate: `upgrade plan` then `upgrade apply` is the only path to new releases.
-- Runtime data, secrets, caches, upstream clones, unpacked datapacks, and build outputs stay out of Git.
+- Runtime data, secrets, caches, upstream clones, unpacked datapacks, Minecraft reference snapshots, and build outputs stay out of Git.
 - Never run Minecraft as root or launch duplicate instances.
 
 ## Open items
 
 - `upgrade apply` and `upgrade rollback` are unverified until the first real run and smoke test.
+- `reference` is unverified until its first real run: the Vineflower and data generator invocations, where the reports land under `--output`, and the decompiled quality without a library classpath.
 - Fabric `depends` ranges are not evaluated. Spot-check risky mods' `fabric.mod.json` against the target loader by hand.
 - The launcher fetches the vanilla server and libraries on first run; neither is verified or pre-staged. The launcher hash is trust-on-first-use, and the Java toolchain has no hash.
 - `runtime/.fabric` (the launcher's cache) is in neither the lock nor backups, so a loader rollback can leave new-loader state behind. Before a loader move, record `du -sh runtime/.fabric` and `ls -la runtime`.

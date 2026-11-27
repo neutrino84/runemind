@@ -30,6 +30,7 @@ PATHS = {
     "SOURCE_PINS": "pack/sources.json",
     "UPSTREAM": "reference/upstream",
     "UNPACKED": "reference/datapacks",
+    "MINECRAFT_REFERENCE": "reference/minecraft",
     "PLAN": "plan.json",
     "CACHE": "downloads",
     "TOOLCHAINS": "toolchains",

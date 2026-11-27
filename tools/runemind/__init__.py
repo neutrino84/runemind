@@ -14,6 +14,7 @@ BASE = Path("/var/lib/runemind")
 PROJECT = BASE / "project"
 UPSTREAM = BASE / "reference/upstream"
 UNPACKED = BASE / "reference/datapacks"
+MINECRAFT_REFERENCE = BASE / "reference/minecraft"
 CACHE = BASE / "downloads"
 TOOLCHAINS = BASE / "toolchains"
 RUNTIME = BASE / "runtime"

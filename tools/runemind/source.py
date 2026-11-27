@@ -1,8 +1,6 @@
 """Upstream material for reading: mod source clones and unpacked locked datapacks. A clone's repository is a sources.json override, else the Modrinth source link."""
 import os
-import shutil
 import subprocess
-import tempfile
 import zipfile
 from functools import partial
 
@@ -52,16 +50,10 @@ def clone_source(entry, reviewed, folder):
     return "cloned"
 
 def unpack(entry, folder):
-    """Extract a locked datapack's verified ZIP into a staging folder, then rename it to the folder, so a failure leaves nothing behind."""
+    """Extract a locked datapack's verified ZIP into the folder, staged so a failure leaves nothing behind."""
     archive = files.cached(entry["file"])
-    folder.parent.mkdir(parents=True, exist_ok=True)
-    staging = tempfile.mkdtemp(dir=folder.parent, suffix=".part")
-    try:
-        with zipfile.ZipFile(archive) as zipped:
-            zipped.extractall(staging)  # drops absolute and ".." parts of member names
-        os.rename(staging, folder)
-    finally:
-        shutil.rmtree(staging, ignore_errors=True)
+    with files.staged(folder) as staging, zipfile.ZipFile(archive) as zipped:
+        zipped.extractall(staging)  # drops absolute and ".." parts of member names
     return "unpacked"
 
 def fetch_missing(pack):

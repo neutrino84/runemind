@@ -2,8 +2,10 @@
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 import urllib.request
+from contextlib import contextmanager
 
 from . import CACHE, USER_AGENT, require
 
@@ -65,3 +67,15 @@ def cached(jar):
         require(matches(data, jar), f"Hash/size mismatch: {jar['filename']}")
         write(path, data)
     return path
+
+@contextmanager
+def staged(folder):
+    """Yield an empty sibling '.part' folder to build in. A clean exit renames it to the folder; any failure removes it."""
+    staging = folder.with_name(folder.name + ".part")
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    try:
+        yield staging
+        staging.rename(folder)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
