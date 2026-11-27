@@ -12,8 +12,8 @@ def require(condition, message):
 
 BASE = Path("/var/lib/runemind")
 PROJECT = BASE / "project"
-UPSTREAM = PROJECT / "upstream"
-UNPACKED = PROJECT / "datapacks"
+UPSTREAM = BASE / "reference/upstream"
+UNPACKED = BASE / "reference/datapacks"
 CACHE = BASE / "downloads"
 TOOLCHAINS = BASE / "toolchains"
 RUNTIME = BASE / "runtime"

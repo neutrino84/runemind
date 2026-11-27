@@ -10,6 +10,7 @@ SAFE_NAMES = {
     suffix: re.compile(rf"{WORD}(?: {WORD})*{re.escape(suffix)}")
     for suffix in (".jar", ".zip")
 }
+SAFE_SLUG = re.compile(r"\w[\w.+\-]*")  # slugs name folders under reference/
 
 def validate_file(file, suffix, algorithms):
     """Check a file record's name against the suffix its destination requires, and its hashes. Return the filename."""
@@ -36,6 +37,7 @@ def validate(document):
         names = set()  # filenames collide per destination folder
         for entry in document[kind.section]:
             name = validate_file(entry["file"], kind.suffix, HASHES)
+            require(SAFE_SLUG.fullmatch(entry["slug"]), f"Unsafe slug: {entry['slug']!r}")
             require(name.casefold() not in names, f"Duplicate filename: {name}")
             require(entry["project_id"] not in projects, f"Duplicate project: {entry['slug']}")
             names.add(name.casefold())

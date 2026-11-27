@@ -34,7 +34,7 @@ def main():
     rollback_parser.set_defaults(run=lambda a: runtime.rollback(a.backup, a.world))
     rollback_parser.add_argument("backup", help="folder name under runtime/backups/, or a path")
     rollback_parser.add_argument("--world", action="store_true", help="also replace the world with the backup's copy")
-    command("upstream", "clone each mod's source into upstream/ and unpack each locked datapack into datapacks/, if missing", lambda _: source.fetch_missing(lock.read()))
+    command("upstream", "clone each mod's source and unpack each locked datapack under reference/, if missing", lambda _: source.fetch_missing(lock.read()))
     check_parser = command("check", "read-only: could the lock move to another Minecraft version?", lambda a: check.run(a.minecraft, a.loader, a.java))
     check_parser.add_argument("minecraft")
     check_parser.add_argument("loader", nargs="?", help="default: newest stable loader")
@@ -46,7 +46,7 @@ def main():
 
 def require_minecraft_user():
     if pwd.getpwuid(os.geteuid()).pw_name != "minecraft":
-        raise PackError("Run this as minecraft, not root.")
+        raise PackError("Run this as the minecraft user.")
     if not PROJECT.is_dir():
         raise PackError(f"Project directory missing: {PROJECT}")
 

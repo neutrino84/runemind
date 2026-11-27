@@ -31,10 +31,10 @@ def repository(entry, reviewed):
     return url
 
 def clone(url, folder):
-    """Plain git clone of the default branch, with submodules. Nothing is pinned, checked out, or staged."""
+    """Plain git clone of the default branch. Submodules are skipped because their URLs bypass the HTTPS-only policy, and no release commit is selected or pinned."""
     try:
         subprocess.run(
-            ["git", "clone", "--recurse-submodules", "--", url, str(folder)],
+            ["git", "clone", "--", url, str(folder)],
             check=True,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
@@ -54,7 +54,7 @@ def clone_source(entry, reviewed, folder):
 def unpack(entry, folder):
     """Extract a locked datapack's verified ZIP into a staging folder, then rename it to the folder, so a failure leaves nothing behind."""
     archive = files.cached(entry["file"])
-    folder.parent.mkdir(exist_ok=True)
+    folder.parent.mkdir(parents=True, exist_ok=True)
     staging = tempfile.mkdtemp(dir=folder.parent, suffix=".part")
     try:
         with zipfile.ZipFile(archive) as zipped:
@@ -65,20 +65,19 @@ def unpack(entry, folder):
     return "unpacked"
 
 def fetch_missing(pack):
-    """Clone each mod's source into upstream/<slug> and unpack each locked datapack into datapacks/<slug>. Existing folders are never touched.
-
+    """Clone each mod's source into reference/upstream/<slug> and unpack each locked datapack into reference/datapacks/<slug>. Existing folders are never touched.
     An unpacked datapack is a scratch copy for reading and experiments. Nothing in a plan, deployment, or export reads it.
     """
     reviewed = overrides()
     jobs = [(UPSTREAM / entry["slug"], partial(clone_source, entry, reviewed)) for entry in pack["mods"]]
     jobs += [(UNPACKED / entry["slug"], partial(unpack, entry)) for entry in pack["datapacks"]]
     failures = []
-    for folder, fetch in jobs:
+    for folder, job in jobs:
         if folder.exists():
             print(f"{folder.name}: already present")
             continue
         try:
-            print(f"{folder.name}: {fetch(folder)}")
+            print(f"{folder.name}: {job(folder)}")
         except PackError as error:
             failures.append(f"  - {folder.name}: {error}")
     require(not failures, "Not fetched:\n" + "\n".join(failures))

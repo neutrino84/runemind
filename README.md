@@ -14,6 +14,9 @@ Implemented and covered by offline tests only. Not yet verified end to end: a re
 /var/lib/runemind/
 ├── toolchains/              Java, installed by hand (e.g. temurin-25.0.5+8)
 ├── downloads/               Verified download cache, <sha1>/<filename> (outside Git)
+├── reference/               Material for reading, never a build input (outside Git)
+│   ├── datapacks/           Unpacked locked datapacks, scratch copies for reading
+│   └── upstream/            Clones of mod sources: default branch, no submodules, not pinned
 ├── project/                 This repository
 │   ├── mod/                 Integration mod (not present yet)
 │   ├── pack/
@@ -24,9 +27,7 @@ Implemented and covered by offline tests only. Not yet verified end to end: a re
 │   │   ├── mods.lock.json   The resolved server target and releases
 │   │   ├── server.properties  Enforced keys (server only; no secrets; not in the .mrpack)
 │   │   └── sources.json     Optional per-release source overrides and records
-│   ├── tools/               build.py, the runemind/ package, and tests/
-│   ├── datapacks/           Unpacked locked datapacks, scratch copies for reading (outside Git)
-│   └── upstream/            Clones of mod sources, for reading (outside Git)
+│   └── tools/               build.py, the runemind/ package, and tests/
 ├── runtime/                 Server files, worlds, backups (outside Git)
 │   ├── mods/, config/, datapacks/
 │   ├── backups/             One folder per apply: <utc-stamp>/{files/, world/, manifest.json}
@@ -55,7 +56,7 @@ cd /var/lib/runemind/project
 python3 tools/build.py lock 26.2 0.19.5 temurin-25.0.5+8   # first time only; reads pack/mods.json, writes pack/mods.lock.json
 python3 tools/build.py build                               # writes /var/lib/runemind/runemind-0.1.0.mrpack
 python3 tools/build.py install                             # mods, config, datapacks, server.properties, launcher, serve.sh; starts nothing
-python3 tools/build.py upstream                            # optional; clones mod sources and unpacks locked datapacks, for reading
+python3 tools/build.py upstream                            # optional; clones mod sources and unpacks locked datapacks into reference/, for reading
 /var/lib/runemind/serve.sh                                 # foreground server; see "Running the server"
 ```
 
@@ -118,6 +119,7 @@ Datapacks listed under `datapacks` in the manifest are Modrinth releases. They a
 - `launcher` is trust-on-first-use: Fabric publishes no hash, so the SHA-1 is what `lock` observed.
 - `resourcepacks` and `datapacks` are required and may be empty. Entries have the `mods` shape: resource packs with `client` true and `server` false, datapacks with `client` false and `server` true.
 - File names must end in `.jar` (mods, server, launcher) or `.zip` (resource packs, datapacks). Any kind may contain single interior spaces between safe characters, but no leading, trailing, or doubled spaces. Names are unique, ignoring case, within each list, and a project appears in only one list.
+- Slugs name folders under `reference/`, so each must be one plain path component: a word character first, then word characters, `.`, `+`, or `-`. Anything else fails validation.
 - The lock does not record source repositories or commits. See "Upstream sources".
 
 ## Commands
@@ -131,7 +133,7 @@ Datapacks listed under `datapacks` in the manifest are Modrinth releases. They a
 | `build` | Export the `.mrpack` from the lock, with config and pack datapack ZIPs under `overrides/` and client defaults under `client-overrides/`; locked files are referenced by URL. Derived and regenerable, so no runtime lock and no snapshot. | `runemind-<version>.mrpack` |
 | `check <minecraft> [loader] [--java <toolchain>]` | Read-only: could the lock move to that version? Resolves fresh (manifest pins still apply) and reports every blocker in one pass, or the changes if none. | `downloads/` only |
 | `install` | Under the runtime lock, verify Java, installed JARs and locked datapacks, and the launcher, then add what is missing, deploy config, datapack ZIPs, and `server.properties`, and write `serve.sh`. No backup. Never overwrites or removes unmanaged or hand-changed JARs or locked datapack ZIPs. Never installs resource packs. | `runtime/mods/`, `runtime/config/`, `runtime/datapacks/`, `runtime/server.properties`, `runtime/<launcher>.jar`, `serve.sh` |
-| `upstream` | Clone available HTTPS source repositories (with submodules) into `upstream/<slug>`, and unpack each locked datapack's ZIP, taken from the verified download cache, into `datapacks/<slug>/`. Skips existing folders and mods with no source link or override. No runtime lock; never touches `runtime/`. | `upstream/`, `datapacks/`, `downloads/` |
+| `upstream` | Clone available HTTPS source repositories (default branch, no submodules) into `reference/upstream/<slug>`, and unpack each locked datapack's ZIP, taken from the verified download cache, into `reference/datapacks/<slug>/`. Skips existing folders and mods with no source link or override. No runtime lock; never touches `runtime/`. | `reference/`, `downloads/` |
 
 Moving the target Minecraft, loader, or Java is a reviewed change that should follow a passing `check`.
 
@@ -238,11 +240,13 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ## Upstream sources
 
-`upstream/<slug>` holds a plain clone of a mod's source: default branch, with submodules, **not pinned**. The tooling never updates an existing clone. To read the code for a release, check it out yourself:
+`reference/upstream/<slug>` holds a plain clone of a mod's source: default branch, **no submodules**, **not pinned**. The tooling never updates an existing clone. To read the code for a release, check it out yourself:
 
 ```sh
-git -C /var/lib/runemind/project/upstream/<slug> checkout <commit-or-tag>
+git -C /var/lib/runemind/reference/upstream/<slug> checkout <commit-or-tag>
 ```
+
+Submodules are not cloned, because their URLs would bypass the HTTPS-only rule for repositories. If a repository needs them, read its `.gitmodules` first, then run `git -C /var/lib/runemind/reference/upstream/<slug> submodule update --init` yourself.
 
 The repository comes from the exact-release override in `pack/sources.json` if present, otherwise the Modrinth project's source link. A mod with neither is `skipped`, not a failure. Invalid overrides, non-HTTPS links, and failed clones are errors. A link that is not directly clonable (such as a `/tree/...` page) needs an override. Overrides are keyed `<slug>@<version_id>` and apply to that release only:
 
@@ -256,7 +260,7 @@ The repository comes from the exact-release override in `pack/sources.json` if p
 
 `repository` is the only field the tooling reads; `commit` and `evidence` are records for you. Never record a branch or `HEAD` as `commit`, and never guess tags.
 
-`datapacks/<slug>/` holds a locked datapack's ZIP, extracted from the hash-verified download cache (fetched only if missing). It is a scratch copy for reading and tuning experiments, not a deployment input: nothing in a plan, `install`, `apply`, `build`, or the world reads it, so editing it changes none of them. An existing folder is never touched and the cache is not consulted for it, so local edits survive. Because the name is the slug alone, an upgrade to a new release does not re-extract it, and the folder keeps the old release's contents. To pick up a new release, delete the folder and run `upstream` again. Locked datapacks keep their own licenses (the lock records Dungeons and Taverns as All Rights Reserved): keep the folder out of Git, and check the project page before reusing any of it under `pack/datapacks/`.
+`reference/datapacks/<slug>/` holds a locked datapack's ZIP, extracted from the hash-verified download cache (fetched only if missing). It is a scratch copy for reading and tuning experiments, not a deployment input: nothing in a plan, `install`, `apply`, `build`, or the world reads it, so editing it changes none of them. An existing folder is never touched and the cache is not consulted for it, so local edits survive. Because the name is the slug alone, an upgrade to a new release does not re-extract it, and the folder keeps the old release's contents. To pick up a new release, delete the folder and run `upstream` again. Locked datapacks keep their own licenses (the lock records Dungeons and Taverns as All Rights Reserved): keep the folder outside the repository, and check the project page before reusing any of it under `pack/datapacks/`.
 
 ## In-game testing
 

@@ -165,3 +165,11 @@ class PlanTest(ProjectTest):
         document["resourcepacks"][0]["project_id"] = document["mods"][0]["project_id"]
         with self.assertRaisesRegex(PackError, "Duplicate project"):
             lock.validate(document)
+
+    def test_a_slug_must_be_a_plain_path_component(self):
+        for slug in ("", ".", "..", "a/b", "/abs", "../x"):
+            with self.subTest(slug=slug):
+                document = copy.deepcopy(self.base)
+                document["mods"][0]["slug"] = slug
+                with self.assertRaisesRegex(PackError, "Unsafe slug"):
+                    lock.validate(document)

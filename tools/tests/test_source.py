@@ -62,7 +62,7 @@ class SourceTest(ProjectTest):
         clone = mock.Mock()
         self.patch(source, "clone", clone)
         source.fetch_missing({**PACK, "mods": [ENTRY, other]})
-        clone.assert_called_once_with("https://example.com/b", self.root / "upstream/b")
+        clone.assert_called_once_with("https://example.com/b", self.root / "reference/upstream/b")
         self.assertIn("a: skipped (no Modrinth source link)", self.output.getvalue())
         self.assertIn("b: cloned", self.output.getvalue())
 
@@ -73,11 +73,12 @@ class SourceTest(ProjectTest):
         with self.assertRaisesRegex(PackError, "a: git clone failed"):
             source.fetch_missing(PACK)
 
-    def test_clone_fetches_submodules(self):
+    def test_clone_is_a_plain_default_branch_clone_without_submodules(self):
         run = mock.Mock()
         self.patch(source.subprocess, "run", run)
-        source.clone("https://gitlab.com/team/mod", self.root / "upstream/a")
-        self.assertIn("--recurse-submodules", run.call_args.args[0])
+        folder = self.root / "reference/upstream/a"
+        source.clone("https://gitlab.com/team/mod", folder)
+        self.assertEqual(run.call_args.args[0], ["git", "clone", "--", "https://gitlab.com/team/mod", str(folder)])
 
 class UnpackTest(ProjectTest):
     def setUp(self):
@@ -87,7 +88,7 @@ class UnpackTest(ProjectTest):
         self.manifest("a", datapacks=["d"])
         self.pack = self.make_lock()
         (self.entry,) = self.pack["datapacks"]
-        self.folder = self.root / "datapacks" / "d"
+        self.folder = self.root / "reference/datapacks/d"
         self.net.requests.clear()
 
     def fetch(self, pack=None):
@@ -131,7 +132,7 @@ class UnpackTest(ProjectTest):
         self.net.routes[self.entry["file"]["url"]] = b"tampered"
         with self.assertRaisesRegex(PackError, "Hash/size mismatch: Dungeons and Taverns.zip"):
             self.fetch()
-        self.assertFalse((self.root / "datapacks").exists())
+        self.assertFalse((self.root / "reference").exists())
 
     def test_a_member_name_cannot_escape_the_tree(self):
         content = zip_json("../../escape.txt", {})
@@ -139,11 +140,11 @@ class UnpackTest(ProjectTest):
         self.net.routes[url] = content
         hashes = {name: hashlib.new(name, content).hexdigest() for name in HASHES}
         entry = {"file": {"filename": "escape.zip", "url": url, "size": len(content), "hashes": hashes}}
-        folder = self.root / "datapacks/escape"
+        folder = self.root / "reference/datapacks/escape"
         source.unpack(entry, folder)
         self.assertTrue((folder / "escape.txt").is_file())
-        self.assertFalse((self.root / "escape.txt").exists())
-        self.assertFalse((self.root / "datapacks/escape.txt").exists())
+        self.assertFalse((self.root / "reference/escape.txt").exists())
+        self.assertFalse((self.root / "reference/datapacks/escape.txt").exists())
 
     def test_a_failed_clone_is_reported_after_the_datapack_is_unpacked(self):
         self.net.respond(MODRINTH_API + "project/id-a", {"id": "id-a", "slug": "a", "source_url": "https://gitlab.com/team/mod"})
@@ -152,4 +153,3 @@ class UnpackTest(ProjectTest):
         with self.assertRaisesRegex(PackError, "Not fetched:\n  - a: git clone failed"):
             source.fetch_missing(self.pack)
         self.assertTrue(self.folder.is_dir())
-    

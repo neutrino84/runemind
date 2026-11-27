@@ -30,8 +30,3 @@ __pycache__/
 # Keep the Gradle wrapper JAR if the mod uses the wrapper.
 *.jar
 !/mod/gradle/wrapper/gradle-wrapper.jar
-
-/upstream/
-/datapacks/
-
-# runtime/ and downloads/ live outside this repository, so no rules are needed.
