@@ -45,6 +45,9 @@
     "waystones",
     "guard-villagers-(fabricquilt)",
     "immersive-aircraft",
+    "enchanting-infuser",
+    "the-graveyard-fabric",
+    "villagersplus",
     "sound",
     "rpg-hud",
     "particular-reforged",
@@ -59,11 +62,12 @@
     "stoneborn"
   ],
   "datapacks": [
+    "more-mobs",
     "dungeons-and-taverns"
   ],
   "pins": {
     "skills": "GxnNQdFo",
-    "open-parties-and-claims": "Z5TkbNzv",
-    "sound": "kv2RxMQu"
+    "sound": "kv2RxMQu",
+    "open-parties-and-claims": "Z5TkbNzv"
   }
 }
