@@ -4,7 +4,7 @@ import os
 import pwd
 import sys
 
-from runemind import PLAN, PROJECT, PackError, check, lock, mrpack, plan, reference, resolve, runtime, source
+from runemind import PLAN, PROJECT, PackError, check, lock, mrpack, plan, reference, resolve, runtime, sandbox, source
 
 def main():
     """Run the chosen command and return its exit code: 0 ok, 1 blocked or failed."""
@@ -36,6 +36,7 @@ def main():
     rollback_parser.add_argument("--world", action="store_true", help="also replace the world with the backup's copy")
     command("upstream", "clone each mod's source and unpack each locked datapack under reference/, if missing", lambda _: source.fetch_missing(lock.read()))
     command("reference", "decompile the locked Minecraft server and client into reference/minecraft/<version>/, with their resources and data reports", lambda _: reference.run())
+    command("sandbox", "rebuild the throwaway server from the locked set plus every mod built under mods/; deletes its world, keeps its EULA, starts nothing", lambda _: sandbox.run())
     check_parser = command("check", "read-only: could the lock move to another Minecraft version?", lambda a: check.run(a.minecraft, a.loader, a.java))
     check_parser.add_argument("minecraft")
     check_parser.add_argument("loader", nargs="?", help="default: newest stable loader")

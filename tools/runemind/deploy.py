@@ -3,7 +3,7 @@ import io
 import secrets
 import zipfile
 
-from . import PACK_CONFIG, PACK_DATAPACKS, PACK_PROPERTIES, PROPERTIES, SECRETS, files, require
+from . import PACK_CONFIG, PACK_DATAPACKS, PACK_PROPERTIES, SECRETS, files, require
 
 def parse_properties(lines):
     """Map key -> value for key=value lines. Blank lines and comments are skipped."""
@@ -15,9 +15,9 @@ def parse_properties(lines):
             pairs[key] = value
     return pairs
 
-def live_property_lines():
-    """The runtime server.properties lines; none before the server has written the file."""
-    return PROPERTIES.read_text(encoding="utf-8").splitlines() if PROPERTIES.exists() else []
+def live_property_lines(path):
+    """The server.properties lines at the path; none before the server has written the file."""
+    return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
 def _datapack_zip(folder):
     """The datapack folder as ZIP bytes that depend only on file names and contents: sorted, stored, one fixed timestamp and mode."""
@@ -49,9 +49,9 @@ def validate_datapack_names(entries, pack):
         clash = local.get(name.casefold())
         require(not clash, f"Datapack ZIP name collision: local {clash} and locked {entry['slug']} ({name}).")
 
-def server_properties():
-    """server.properties with the pack's keys set and empty secrets filled. Every other line is left alone."""
-    lines = live_property_lines()
+def server_properties(path):
+    """The server.properties at the path with the pack's keys set and empty secrets filled. Every other line is left alone."""
+    lines = live_property_lines(path)
     current = parse_properties(lines)
     pending = parse_properties(PACK_PROPERTIES.read_text(encoding="utf-8").splitlines())
     pending.update({key: secrets.token_hex(20) for key in SECRETS if not current.get(key)})
@@ -60,4 +60,4 @@ def server_properties():
         if key in pending:
             lines[index] = f"{key}={pending.pop(key)}"
     lines.extend(f"{key}={value}" for key, value in pending.items())
-    return {PROPERTIES: ("\n".join(lines) + "\n").encode("utf-8")}
+    return {path: ("\n".join(lines) + "\n").encode("utf-8")}

@@ -18,15 +18,14 @@ __pycache__/
 *.pem
 *.key
 
-# Mod build outputs (mod/ is our Gradle project; source stays tracked)
-/mod/.gradle/
-/mod/.kotlin/
-/mod/.loom-cache/
-/mod/build/
-/mod/run/
-/mod/out/
+# Mod build outputs (mods/establishedvillagers/ is our Gradle project; source stays tracked)
+/mods/establishedvillagers/.gradle/
+/mods/establishedvillagers/.loom-cache/
+/mods/establishedvillagers/build/
+/mods/establishedvillagers/run/
+/mods/establishedvillagers/out/
 
 # Mod JARs are fetched and hash-verified, never committed.
 # Keep the Gradle wrapper JAR if the mod uses the wrapper.
 *.jar
-!/mod/gradle/wrapper/gradle-wrapper.jar
+!/mods/establishedvillagers/gradle/wrapper/gradle-wrapper.jar

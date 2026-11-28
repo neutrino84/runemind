@@ -2,9 +2,11 @@
 import fcntl
 import shlex
 from contextlib import contextmanager
+from pathlib import Path
+from typing import NamedTuple
 
 from . import (
-    BACKUPS, BASE, DISPLACED, JAVA_ARGS, MODS, RUNTIME, RUNTIME_LOCK, SERVE_SCRIPT,
+    BACKUPS, BASE, DISPLACED, JAVA_ARGS, RUNTIME, SERVE_SCRIPT,
     PackError, backup, deploy, files, java, lock, require,
 )
 
@@ -19,17 +21,42 @@ if ! flock -n 9; then echo "The runtime lock is held: Runemind or an installer i
 exec {command}
 """
 
+class Server(NamedTuple):
+    """Where one server's files live: the managed runtime, or a sandbox."""
+    root: Path
+    script: Path
+
+    @property
+    def mods(self):
+        return self.root / "mods"
+
+    @property
+    def datapacks(self):
+        return self.root / "datapacks"
+
+    @property
+    def properties(self):
+        return self.root / "server.properties"
+
+    @property
+    def lockfile(self):
+        return self.root / ".runemind.lock"
+
+def managed():
+    return Server(RUNTIME, SERVE_SCRIPT)
+
 @contextmanager
-def locked():
-    """Hold the runtime lock, shared with serve.sh."""
-    require(not RUNTIME.is_symlink(), f"Refusing a symlinked runtime directory: {RUNTIME}")
-    require(RUNTIME.is_dir(), f"Runtime directory missing: {RUNTIME}")
-    with RUNTIME_LOCK.open("a") as handle:
+def locked(server=None):
+    """Hold a server's lock, shared with its serve.sh. Defaults to the managed runtime."""
+    server = server or managed()
+    require(not server.root.is_symlink(), f"Refusing a symlinked runtime directory: {server.root}")
+    require(server.root.is_dir(), f"Runtime directory missing: {server.root}")
+    with server.lockfile.open("a") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as error:
             raise PackError(
-                "Runemind or another installer holds the runtime lock. Stop Runemind first."
+                f"The runtime lock for {server.root} is held by a running server or installer. Stop it first."
             ) from error
         yield
 
@@ -37,7 +64,7 @@ def world():
     """The live world directory (level-name), or None if the server has not created one yet.
     An existing directory without level.dat is not a world, so nothing is snapshotted or replaced.
     """
-    name = deploy.parse_properties(deploy.live_property_lines()).get("level-name", "world")
+    name = deploy.parse_properties(deploy.live_property_lines(managed().properties)).get("level-name", "world")
     path = RUNTIME / name
     require(path.resolve().parent == RUNTIME.resolve() and name not in (BACKUPS.name, DISPLACED.name), f"Unsafe level-name: {name}")
     if not path.exists():
@@ -45,12 +72,12 @@ def world():
     require((path / "level.dat").is_file(), f"Not a world (no level.dat): {path}")
     return path
 
-def serve_script(pack):
-    """The bytes of serve.sh for the locked Java and launcher."""
+def serve_script(pack, server):
+    """The bytes of the server's serve.sh for the locked Java and launcher."""
     command = [java.home(pack["java"]) / "bin/java", *JAVA_ARGS, "-jar", pack["launcher"]["filename"], "nogui"]
     return SERVE_TEMPLATE.format(
-        runtime=shlex.quote(str(RUNTIME)),
-        lock=shlex.quote(str(RUNTIME_LOCK)),
+        runtime=shlex.quote(str(server.root)),
+        lock=shlex.quote(str(server.lockfile)),
         command=shlex.join(map(str, command)),
     ).encode("utf-8")
 
@@ -79,45 +106,46 @@ def folder_changes(folder, old, new):
         changes.update(file_change(folder / name, record, old.get(name)))
     return changes
 
-def locked_changes(base, target):
+def locked_changes(base, target, server):
     """Changes to the files the lock owns: server mods, locked datapacks, and the launcher.
     The mods folder belongs to the lock alone, so any JAR neither lock lists blocks.
     The datapacks folder also holds pack and hand-added ZIPs, which are left alone.
     """
-    datapacks = RUNTIME / "datapacks"
-    require(not MODS.is_symlink(), "Refusing a symlinked mods directory.")
-    require(not datapacks.is_symlink(), "Refusing a symlinked datapacks directory.")
+    require(not server.mods.is_symlink(), "Refusing a symlinked mods directory.")
+    require(not server.datapacks.is_symlink(), "Refusing a symlinked datapacks directory.")
     old_mods, new_mods = lock.server_files(base["mods"]), lock.server_files(target["mods"])
-    unmanaged = {path.name for path in MODS.glob("*.jar")} - old_mods.keys() - new_mods.keys()
+    unmanaged = {path.name for path in server.mods.glob("*.jar")} - old_mods.keys() - new_mods.keys()
     require(not unmanaged, "Unmanaged JARs found; nothing changed: " + ", ".join(sorted(unmanaged)))
-    changes = folder_changes(MODS, old_mods, new_mods)
-    changes.update(folder_changes(datapacks, lock.server_files(base["datapacks"]), lock.server_files(target["datapacks"])))
-    changes.update(file_change(RUNTIME / target["launcher"]["filename"], target["launcher"]))
+    changes = folder_changes(server.mods, old_mods, new_mods)
+    changes.update(folder_changes(server.datapacks, lock.server_files(base["datapacks"]), lock.server_files(target["datapacks"])))
+    changes.update(file_change(server.root / target["launcher"]["filename"], target["launcher"]))
     return changes
 
-def deployment(base, target):
-    """Map every runtime file that must change for the target to its new bytes, or to None to remove it.
+def deployment(base, target, server=None):
+    """Map every file that must change for the target to its new bytes, or to None to remove it. Defaults to the managed runtime.
 
-    Reads the runtime and may fill the download cache; writes nothing live.
+    Reads the server's files and may fill the download cache; writes nothing live.
     """
+    server = server or managed()
     entries = deploy.overlay()
     deploy.validate_datapack_names(entries, target)
-    overlay = {RUNTIME / key: data for key, data in entries.items()}
-    generated = {**overlay, **deploy.server_properties(), SERVE_SCRIPT: serve_script(target)}
-    changes = locked_changes(base, target)
+    overlay = {server.root / key: data for key, data in entries.items()}
+    generated = {**overlay, **deploy.server_properties(server.properties), server.script: serve_script(target, server)}
+    changes = locked_changes(base, target, server)
     changes.update({
         path: data for path, data in generated.items()
         if not (path.is_file() and path.read_bytes() == data)
     })
     return changes
 
-def publish(changes):
+def publish(changes, server=None):
     """Write the changes strictly in order, so the last one lands only after everything before it."""
+    script = (server or managed()).script
     for path, data in changes.items():
         if data is None:
             path.unlink()
         else:
-            files.write(path, data, 0o755 if path == SERVE_SCRIPT else 0o600)
+            files.write(path, data, 0o755 if path == script else 0o600)
         print("Removed:" if data is None else "Wrote:", path.relative_to(BASE))
 
 def install():
