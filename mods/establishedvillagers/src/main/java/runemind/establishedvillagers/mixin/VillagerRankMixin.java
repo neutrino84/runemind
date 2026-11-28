@@ -1,7 +1,6 @@
-package runemind.establishedvillagers.hire;
+package runemind.establishedvillagers.mixin;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.StructureTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -9,7 +8,6 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,9 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import runemind.establishedvillagers.hire.Rank;
 
 @Mixin(Villager.class)
-public abstract class VillagerMixin {
+public abstract class VillagerRankMixin {
     @Unique
     private static final String AWAITING_HIRE_KEY = "establishedvillagers:awaiting_hire";
 
@@ -39,30 +38,23 @@ public abstract class VillagerMixin {
             EntitySpawnReason reason,
             SpawnGroupData groupData,
             CallbackInfoReturnable<SpawnGroupData> cir) {
-        Villager self = (Villager) (Object) this;
-        VillagerData data = self.getVillagerData();
-        if (reason != EntitySpawnReason.STRUCTURE
-                || !data.profession().is(VillagerProfession.NONE)
-                || data.level() != 1) {
-            return;
-        }
-        StructureStart start = level.getLevel().structureManager()
-                .getStructureWithPieceAt(self.blockPosition(), StructureTags.VILLAGE);
-        this.establishedvillagers$awaitingHire = start.isValid();
+        VillagerData data = ((Villager) (Object) this).getVillagerData();
+        this.establishedvillagers$awaitingHire = reason == EntitySpawnReason.STRUCTURE
+                && data.profession().is(VillagerProfession.NONE)
+                && data.level() == 1;
     }
 
     @Inject(method = "setVillagerData", at = @At("TAIL"))
     private void establishedvillagers$rollRank(VillagerData data, CallbackInfo ci) {
-        if (!this.establishedvillagers$awaitingHire || data.profession().is(VillagerProfession.NONE)) {
+        Villager self = (Villager) (Object) this;
+        if (!this.establishedvillagers$awaitingHire
+                || data.profession().is(VillagerProfession.NONE)
+                || !(self.level() instanceof ServerLevel level)) {
             return;
         }
         this.establishedvillagers$awaitingHire = false;
-        Villager self = (Villager) (Object) this;
-        int rank = Rank.fromRoll(self.getRandom().nextInt(100));
-        if (rank == 1 || !(self.level() instanceof ServerLevel level)) {
-            return;
-        }
         self.getOffers();
+        int rank = Rank.fromRoll(self.getRandom().nextInt(100));
         for (int step = 1; step < rank; step++) {
             this.increaseMerchantCareer(level);
         }

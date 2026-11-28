@@ -8,7 +8,7 @@ A Fabric-only RPG modpack for Minecraft **26.2**, plus the small Fabric mods we 
 
 - **Run for real:** `lock`, `install`, and `reference`.
 - **Not confirmed:** `build`, `upstream`, `upgrade apply`, `upgrade rollback`, `sandbox`, a server start, datapack loading, and a Prism import of the `.mrpack`. Offline tests cover the builder, but a successful export proves neither installability nor Fabric dependency-range compatibility.
-- **Mods:** `mods/establishedvillagers/` has a scaffold that builds, plus Java sources that are not yet compiled, tested, or run in game. Nothing is published. See "Mods".
+- **Mods:** `mods/establishedvillagers/` builds and was reported working in a sandbox run. It has no unit test, and nothing is published. See "Mods".
 
 ## Layout
 
@@ -265,10 +265,26 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ### EstablishedVillagers (`mods/establishedvillagers/`)
 
-Mod ID `establishedvillagers`, version `0.1.0-alpha.1`. A villager spawned as part of a village structure rolls a rank the first time it takes a profession: 20% Novice, 19% Apprentice, 50% Journeyman, 10% Expert, 1% Master. Novice keeps vanilla's tier-1 trades. A higher rank gets tiers 1 through N and the minimum XP for that rank. Breeding, villagers that already exist, and villagers that already have a profession are out of scope.
+Mod ID `establishedvillagers`, version `0.1.0-alpha.1`. A villager generated with a structure (such as a town) rolls a rank the first time it claims a profession, so it starts established instead of as a novice.
 
-- **Design.** One mixin on `Villager`: it marks a qualifying villager at spawn (structure spawn, no profession, level 1, inside a structure in `#minecraft:village`), keeps the mark in the villager's NBT, and rolls on the first profession change. Promotion reuses vanilla's own level-up. Logic is common code with `"environment": "*"`, so it also loads in singleplayer.
-- **Targets.** Minecraft `~26.2`, Fabric Loader `>=0.19.5`, Java 25, Fabric API. The versions in `gradle.properties` must match `pack/mods.lock.json`.
+- **Rank odds** (`hire/Rank.java`): Apprentice 23%, Journeyman 60%, Expert 12%, Master 5%. The roll never produces Novice. A ranked villager is promoted through vanilla's own level-up, so it gets trades for every level up to its rank and the matching XP threshold. Master stores 0 XP, which is harmless because Master cannot level.
+- **Who is targeted:** a villager is marked in `Villager.finalizeSpawn` only when all three hold: the spawn reason is `STRUCTURE`, its profession is NONE, and its level is 1. The structure type is not checked, so any structure that spawns villagers with that reason counts, modded ones included (unverified which).
+- **Not targeted:**
+  - breeding offspring, `/summon`, spawn eggs, and zombie-villager cures, since their spawn reason is not `STRUCTURE`;
+  - villagers that have a profession at spawn, including professions set in structure template NBT, and nitwits;
+  - villagers that existed before the mod was installed, since they carry no mark;
+  - villagers that never claim a profession, which stay unemployed and unranked.
+- **Mechanics:** one mixin on `Villager` (`VillagerRankMixin`).
+  - `finalizeSpawn` marks a qualifying villager and stores the mark as `establishedvillagers:awaiting_hire` in its NBT.
+  - `setVillagerData` rolls on the first non-NONE profession and clears the mark, so the roll happens once. It runs synchronously in the tick where the villager claims the job.
+  - `addAdditionalSaveData` and `readAdditionalSaveData` persist the mark across saves.
+  - Logic is common code with `"environment": "*"`, so it loads in singleplayer too.
+- **History:** a revision that marked every NONE, level-1 villager, whatever its spawn reason, coincided with villagers not moving after spawn. Restoring the `STRUCTURE` gate cleared it. The mechanism was never identified, so test before widening the targeting.
+- **Known gaps, accepted as-is:**
+  - No opt-out exists, so a template villager placed deliberately without a profession is ranked too.
+  - No village lookup is made; any `STRUCTURE` spawn qualifies.
+  - A brief hitch was seen in a sandbox run. A cause such as many villagers rolling at once is suspected but not measured.
+- **Targets:** Minecraft `~26.2`, Fabric Loader `>=0.19.5`, Java 25, Fabric API. The versions in `gradle.properties` must match `pack/mods.lock.json`.
 - **Build and test** (needs the environment variables above):
 
 ```sh
@@ -276,11 +292,11 @@ cd /var/lib/runemind/project/mods/establishedvillagers
 ./gradlew build     # JAR in build/libs/
 ```
 
-- **CI.** `.github/workflows/establishedvillagers.yml` builds on every push and pull request with Temurin 25 from `setup-java`, which may be a different patch than the local toolchain. Building on a different patch is acceptable; the lock's toolchain stays the reference for the runtime.
-- **Publishing.** A tag `establishedvillagers-v<version>` (matching `version` in `gradle.properties`) triggers a publish job in the `release` environment, using `mc-publish` and a Modrinth token held only there. This job has not run. The Modrinth project is awaiting approval, so do not push a release tag yet.
-- **Testing in game.** Against the pack's server, use `sandbox` (see "Sandbox"). For singleplayer, use a disposable instance: import the `.mrpack`, copy the built JAR into that instance's `mods/`, and create a throwaway world.
+- **CI.** `.github/workflows/establishedvillagers.yml` builds on every push and pull request to `26.2`, with Temurin 25 from `setup-java`. That may be a different patch than the local toolchain, which is acceptable. The lock's toolchain remains the reference for the runtime.
+- **Publishing.** The publish job runs only from a manual `workflow_dispatch` on `26.2`, in the `release` environment, using `mc-publish` and a Modrinth token held only there. No tag triggers a publish. The job has not run, and the Modrinth project is awaiting approval, so do not dispatch it yet.
+- **Testing in game.** Use `sandbox` (see "Sandbox") against the pack's server. For a fresh village, `/data get entity @e[type=villager,limit=1]` shows whether `establishedvillagers:awaiting_hire` is present before the villager takes a job and absent after. For singleplayer, use a disposable instance: import the `.mrpack`, copy the built JAR into that instance's `mods/`, and create a throwaway world.
 - **Deployment to the managed server is blocked.** `install` and `upgrade plan` reject any JAR in `runtime/mods` that the lock does not list. A published release could later be added as a manifest root by its Modrinth slug.
-- **Not yet verified:** compilation against 26.2, the mixin config at `JAVA_25`, structure-start visibility during village generation, and the in-game behavior. There is no unit test yet.
+- **Not yet verified:** the cause of the brief hitch, interaction with other villager mods, and the singleplayer and Prism paths. There is no unit test.
 
 ## Reference material
 
@@ -345,4 +361,4 @@ provenance.json     version, JAR records, Java, decompiler pin, generator flags
 - A worldgen datapack affects only newly generated chunks. A plain `rollback` leaves terrain it generated; `--world` rewinds the whole world. Overlap between Dungeons and Taverns, Village Taverns, and the worldgen mods is unreviewed.
 - Resource pack enabling is unverified on 26.2: the `file/<filename>` ID, pack order, a partial `options.txt`, and incompatible-pack handling. Ground truth is a fresh client's own `options.txt` after enabling the packs in the UI.
 - Per-slug refresh is out of scope, and pre-release support is limited to explicit pins. `upstream` has no per-slug filter and does not fetch resource packs or any datapack's source repository.
-- EstablishedVillagers: the CI publish job and release pipeline are unexercised, and the Modrinth project is awaiting approval.
+- EstablishedVillagers: the publish job and release pipeline are unexercised, and the Modrinth project awaits approval. Targeting is `STRUCTURE` spawns only, with no structure-type check and no opt-out. The cause of a brief hitch after villagers spawn is unmeasured. An earlier broader gate stalled villager movement for a reason never identified.

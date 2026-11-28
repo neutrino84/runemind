@@ -3,7 +3,7 @@
 	"id": "establishedvillagers",
 	"version": "${version}",
 	"name": "EstablishedVillagers",
-	"description": "Villagers hired from a village roll a rank when they take their profession, so some start with more trades than others.",
+	"description": "Villagers roll a rank when they take their first profession, so they start out established instead of as novices.",
 	"environment": "*",
 	"mixins": [
 		"establishedvillagers.mixins.json"
