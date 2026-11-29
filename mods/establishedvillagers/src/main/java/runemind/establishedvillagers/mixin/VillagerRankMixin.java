@@ -1,5 +1,7 @@
 package runemind.establishedvillagers.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -31,8 +33,17 @@ public abstract class VillagerRankMixin {
     private void increaseMerchantCareer(ServerLevel level) {
     }
 
-    @Inject(method = "finalizeSpawn", at = @At("HEAD"))
-    private void establishedvillagers$markStructureVillager(
+    @Unique
+    private static boolean establishedvillagers$isFirstHire(VillagerData previous, VillagerData hired) {
+        return previous.profession().is(VillagerProfession.NONE)
+                && !hired.profession().is(VillagerProfession.NONE)
+                && !hired.profession().is(VillagerProfession.NITWIT)
+                && previous.level() == 1
+                && hired.level() == 1;
+    }
+
+    @Inject(method = "finalizeSpawn", at = @At("RETURN"))
+    private void establishedvillagers$markAfterSpawn(
             ServerLevelAccessor level,
             DifficultyInstance difficulty,
             EntitySpawnReason reason,
@@ -44,21 +55,24 @@ public abstract class VillagerRankMixin {
                 && data.level() == 1;
     }
 
-    @Inject(method = "setVillagerData", at = @At("TAIL"))
-    private void establishedvillagers$rollRank(VillagerData data, CallbackInfo ci) {
+    @WrapMethod(method = "setVillagerData")
+    private void establishedvillagers$rankOnFirstHire(VillagerData data, Operation<Void> setVillagerData) {
         Villager self = (Villager) (Object) this;
+        VillagerData previous = self.getVillagerData();
+        setVillagerData.call(data);
         if (!this.establishedvillagers$awaitingHire
-                || data.profession().is(VillagerProfession.NONE)
+                || !establishedvillagers$isFirstHire(previous, data)
+                || self.getVillagerXp() != 0
                 || !(self.level() instanceof ServerLevel level)) {
             return;
         }
         this.establishedvillagers$awaitingHire = false;
-        self.getOffers();
         int rank = Rank.fromRoll(self.getRandom().nextInt(100));
+        self.getOffers();
         for (int step = 1; step < rank; step++) {
             this.increaseMerchantCareer(level);
         }
-        self.setVillagerXp(VillagerData.getMinXpPerLevel(rank));
+        self.setVillagerXp(VillagerData.getMaxXpPerLevel(rank - 1));
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))

@@ -265,38 +265,11 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ### EstablishedVillagers (`mods/establishedvillagers/`)
 
-Mod ID `establishedvillagers`, version `0.1.0-alpha.1`. A villager generated with a structure (such as a town) rolls a rank the first time it claims a profession, so it starts established instead of as a novice.
+Mod ID `establishedvillagers`, version `0.1.0-alpha.1`. A villager spawned with a structure (such as a town) rolls a rank the first time it takes a profession, so it starts established instead of as a novice. Vanilla's own level-up supplies its trades and the rank's starting XP. Villagers from breeding, spawn eggs, cures, or before the mod was installed are untouched.
 
-- **Rank odds** (`hire/Rank.java`): Apprentice 23%, Journeyman 60%, Expert 12%, Master 5%. The roll never produces Novice. A ranked villager is promoted through vanilla's own level-up, so it gets trades for every level up to its rank and the matching XP threshold. Master stores 0 XP, which is harmless because Master cannot level.
-- **Who is targeted:** a villager is marked in `Villager.finalizeSpawn` only when all three hold: the spawn reason is `STRUCTURE`, its profession is NONE, and its level is 1. The structure type is not checked, so any structure that spawns villagers with that reason counts, modded ones included (unverified which).
-- **Not targeted:**
-  - breeding offspring, `/summon`, spawn eggs, and zombie-villager cures, since their spawn reason is not `STRUCTURE`;
-  - villagers that have a profession at spawn, including professions set in structure template NBT, and nitwits;
-  - villagers that existed before the mod was installed, since they carry no mark;
-  - villagers that never claim a profession, which stay unemployed and unranked.
-- **Mechanics:** one mixin on `Villager` (`VillagerRankMixin`).
-  - `finalizeSpawn` marks a qualifying villager and stores the mark as `establishedvillagers:awaiting_hire` in its NBT.
-  - `setVillagerData` rolls on the first non-NONE profession and clears the mark, so the roll happens once. It runs synchronously in the tick where the villager claims the job.
-  - `addAdditionalSaveData` and `readAdditionalSaveData` persist the mark across saves.
-  - Logic is common code with `"environment": "*"`, so it loads in singleplayer too.
-- **History:** a revision that marked every NONE, level-1 villager, whatever its spawn reason, coincided with villagers not moving after spawn. Restoring the `STRUCTURE` gate cleared it. The mechanism was never identified, so test before widening the targeting.
-- **Known gaps, accepted as-is:**
-  - No opt-out exists, so a template villager placed deliberately without a profession is ranked too.
-  - No village lookup is made; any `STRUCTURE` spawn qualifies.
-  - A brief hitch was seen in a sandbox run. A cause such as many villagers rolling at once is suspected but not measured.
-- **Targets:** Minecraft `~26.2`, Fabric Loader `>=0.19.5`, Java 25, Fabric API. The versions in `gradle.properties` must match `pack/mods.lock.json`.
-- **Build and test** (needs the environment variables above):
+Rank odds (`hire/Rank.java`): Apprentice 23%, Journeyman 60%, Expert 12%, Master 5%.
 
-```sh
-cd /var/lib/runemind/project/mods/establishedvillagers
-./gradlew build     # JAR in build/libs/
-```
-
-- **CI.** `.github/workflows/establishedvillagers.yml` builds on every push and pull request to `26.2`, with Temurin 25 from `setup-java`. That may be a different patch than the local toolchain, which is acceptable. The lock's toolchain remains the reference for the runtime.
-- **Publishing.** The publish job runs only from a manual `workflow_dispatch` on `26.2`, in the `release` environment, using `mc-publish` and a Modrinth token held only there. No tag triggers a publish. The job has not run, and the Modrinth project is awaiting approval, so do not dispatch it yet.
-- **Testing in game.** Use `sandbox` (see "Sandbox") against the pack's server. For a fresh village, `/data get entity @e[type=villager,limit=1]` shows whether `establishedvillagers:awaiting_hire` is present before the villager takes a job and absent after. For singleplayer, use a disposable instance: import the `.mrpack`, copy the built JAR into that instance's `mods/`, and create a throwaway world.
-- **Deployment to the managed server is blocked.** `install` and `upgrade plan` reject any JAR in `runtime/mods` that the lock does not list. A published release could later be added as a manifest root by its Modrinth slug.
-- **Not yet verified:** the cause of the brief hitch, interaction with other villager mods, and the singleplayer and Prism paths. There is no unit test.
+Targets Minecraft 26.2 and Java 25; keep the `gradle.properties` versions in step with `pack/mods.lock.json`. Build and test it with `sandbox` (see "Sandbox"). Nothing is published and the Modrinth project awaits approval, so do not dispatch the publish workflow yet. `install` and `upgrade plan` reject a JAR the lock does not list.
 
 ## Reference material
 

@@ -78,4 +78,4 @@ jobs:
           loaders: fabric
           game-versions: "26.2"
           java: "25"
-          changelog: "Alpha: villagers hired from a village roll a rank on their first profession."
+          changelog: "Alpha: structure-spawned villagers roll a rank on their first profession."
