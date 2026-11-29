@@ -34,48 +34,35 @@ jobs:
       - name: Build
         working-directory: ${{ env.MOD_DIR }}
         run: ./gradlew build --no-daemon
+      - name: Verify release JAR
+        working-directory: ${{ env.MOD_DIR }}
+        run: |
+          python3 - "$(sed -n 's/^version=//p' gradle.properties)" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from zipfile import ZipFile
+          version = sys.argv[1]
+          jars = sorted(Path("build/libs").glob("*.jar"))
+          if not version:
+              raise SystemExit("Missing version= in gradle.properties")
+          if len(jars) != 1:
+              raise SystemExit(f"Expected one JAR, found {len(jars)}: {jars}")
+          with ZipFile(jars[0]) as jar:
+              mod = json.loads(jar.read("fabric.mod.json"))
+              expected = ("establishedvillagers", version, "GPL-3.0-only")
+              actual = (mod.get("id"), mod.get("version"), mod.get("license"))
+              if actual != expected:
+                  raise SystemExit(f"Expected {expected}, found {actual}")
+              license_path = "META-INF/LICENSE"
+              count = jar.namelist().count(license_path)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one {license_path}, found {count}")
+              if jar.read(license_path) != Path("LICENSE").read_bytes():
+                  raise SystemExit("Embedded LICENSE differs from the mod's LICENSE")
+          PY
       - uses: actions/upload-artifact@v7
         with:
           name: establishedvillagers-jar
           path: ${{ env.MOD_DIR }}/build/libs/*.jar
           if-no-files-found: error
-
-  publish:
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/26.2'
-    runs-on: ubuntu-latest
-    environment: release
-    steps:
-      # Checkout cleans the workspace, so it must come before the artifact download.
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: establishedvillagers-jar
-          path: dist
-      - name: Read version
-        id: meta
-        run: echo "version=$(sed -n 's/^version=//p' "$MOD_DIR/gradle.properties")" >> "$GITHUB_OUTPUT"
-      - name: Check exactly one release JAR
-        run: |
-          shopt -s nullglob
-          jars=(dist/*.jar)
-          if [ "${#jars[@]}" -ne 1 ]; then
-            echo "Expected one JAR, found ${#jars[@]}" >&2
-            exit 1
-          fi
-      # TODO: pin to a verified commit SHA; this step holds the Modrinth token.
-      - uses: Kir-Antipov/mc-publish@v3.3
-        with:
-          modrinth-id: ${{ vars.MODRINTH_PROJECT }}
-          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          modrinth-featured: false
-          files-primary: dist/*.jar
-          name: EstablishedVillagers ${{ steps.meta.outputs.version }}
-          version: ${{ steps.meta.outputs.version }}
-          version-type: alpha
-          loaders: fabric
-          game-versions: "26.2"
-          java: "25"
-          changelog: "Alpha: structure-spawned villagers roll a rank on their first profession."

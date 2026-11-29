@@ -265,7 +265,7 @@ Tests are stdlib `unittest`, run offline. Every runemind path, including `BASE`,
 
 ### EstablishedVillagers (`mods/establishedvillagers/`)
 
-Mod ID `establishedvillagers`, version `0.1.0-alpha.1`. A villager spawned with a structure (such as a town) rolls a rank the first time it takes a profession, so it starts established instead of as a novice. Vanilla's own level-up supplies its trades and the rank's starting XP. Villagers from breeding, spawn eggs, cures, or before the mod was installed are untouched.
+Mod ID `establishedvillagers`: A villager spawned with a structure (such as a town) rolls a rank the first time it takes a profession, so it starts established instead of as a novice. Vanilla's own level-up supplies its trades and the rank's starting XP. Villagers from breeding, spawn eggs, cures, or before the mod was installed are untouched.
 
 Rank odds (`hire/Rank.java`): Apprentice 23%, Journeyman 60%, Expert 12%, Master 5%.
 

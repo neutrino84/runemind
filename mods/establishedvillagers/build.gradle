@@ -29,3 +29,9 @@ processResources {
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
 }
+
+tasks.named('jar') {
+	from('LICENSE') {
+		into 'META-INF'
+	}
+}

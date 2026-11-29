@@ -3,6 +3,7 @@
 	"id": "establishedvillagers",
 	"version": "${version}",
 	"name": "EstablishedVillagers",
+	"license": "GPL-3.0-only",
 	"description": "Villagers spawned with a structure roll a rank when they take their first profession, so they start out established instead of as novices.",
 	"environment": "*",
 	"mixins": [
