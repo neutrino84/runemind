@@ -1,0 +1,19 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues", "betterend"] }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "M": "betterend:aeternium_ingot",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " MM",
+    "MS ",
+    "S  "
+  ],
+  "result": {
+    "id": "rogues:aeternium_glaive"
+  }
+}
