@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 18 },
+  "gives": {
+    "id": "jewelry:emerald_necklace",
+    "components": {
+      "minecraft:custom_name": { "text": "Trailwarden’s Torque", "italic": false },
+      "minecraft:lore": [{ "text": "Given to wardens before their first winter patrol.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:trailwardens_torque/health", "type": "minecraft:max_health", "amount": 2, "operation": "add_value" }
+        ]
+      }
+    }
+  },
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

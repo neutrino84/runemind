@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 16 },
+  "gives": {
+    "id": "jewelry:jade_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Hawkseye Band", "italic": false },
+      "minecraft:lore": [{ "text": "Cut to catch the light at full draw.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:hawkseye_band/ranged_damage", "type": "ranged_weapon:damage", "amount": 0.04, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

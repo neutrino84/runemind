@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 8 },
+  "gives": {
+    "id": "jewelry:iron_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Hearthguard Loop", "italic": false },
+      "minecraft:lore": [{ "text": "Forged from an old village gate hinge.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:hearthguard_loop/armor", "type": "minecraft:armor", "amount": 1, "operation": "add_value" }
+        ]
+      }
+    }
+  },
+  "max_uses": 8,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

@@ -1,0 +1,7 @@
+{
+	"type": "lithostitched:remove_structure_set_entries",
+	"structure_sets": "minecraft:pillager_outposts",
+	"structures": [
+		"minecraft:pillager_outpost"
+	]
+}

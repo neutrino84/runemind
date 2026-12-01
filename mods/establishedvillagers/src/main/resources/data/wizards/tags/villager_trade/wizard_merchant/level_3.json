@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:wizard_merchant/3/bell_tower_slippers", "required": false },
+    { "id": "establishedvillages:wizard_merchant/3/minute_scribe_hood", "required": false }
+  ]
+}

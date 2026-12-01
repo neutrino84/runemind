@@ -1,0 +1,20 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 56 },
+  "gives": {
+    "id": "jewelry:netherite_sapphire_necklace",
+    "components": {
+      "minecraft:custom_name": { "text": "Stoneheart Amulet", "italic": false },
+      "minecraft:lore": [{ "text": "Set with a sapphire taken from beneath the village well.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:stoneheart_amulet/health", "type": "minecraft:max_health", "amount": 4, "operation": "add_value" },
+          { "id": "establishedvillages:stoneheart_amulet/toughness", "type": "minecraft:armor_toughness", "amount": 1, "operation": "add_value" }
+        ]
+      }
+    }
+  },
+  "max_uses": 2,
+  "reputation_discount": 0.05,
+  "xp": 60
+}

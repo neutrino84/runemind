@@ -1,0 +1,20 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 56 },
+  "gives": {
+    "id": "jewelry:netherite_topaz_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Astral Conduit", "italic": false },
+      "minecraft:lore": [{ "text": "The jeweler swears its tiny stars change places.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:astral_conduit/arcane", "type": "spell_power:arcane", "amount": 0.08, "operation": "add_multiplied_base" },
+          { "id": "establishedvillages:astral_conduit/haste", "type": "spell_power:haste", "amount": 0.03, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 2,
+  "reputation_discount": 0.05,
+  "xp": 60
+}

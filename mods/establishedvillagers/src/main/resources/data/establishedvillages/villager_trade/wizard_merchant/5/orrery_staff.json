@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards", "spell_power"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 54 },
+  "gives": {
+    "id": "wizards:staff_arcane",
+    "components": {
+      "minecraft:custom_name": { "text": "Orrery Staff", "italic": false },
+      "minecraft:lore": [{ "text": "The brass rings agree only at midnight.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:orrery_staff/arcane",
+          "attribute": "spell_power:arcane",
+          "amount": 1,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:orrery_staff/haste",
+          "attribute": "spell_power:haste",
+          "amount": -0.06,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

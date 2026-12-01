@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 6 },
+  "gives": {
+    "id": "jewelry:copper_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Caravan Band", "italic": false },
+      "minecraft:lore": [{ "text": "Stamped with the marks of three market towns.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:caravan_band/speed", "type": "minecraft:movement_speed", "amount": 0.02, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 8,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

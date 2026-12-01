@@ -1,0 +1,31 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 26 },
+  "gives": {
+    "id": "rogues:rogue_armor_feet",
+    "components": {
+      "minecraft:custom_name": { "text": "Gutterstep Boots", "italic": false },
+      "minecraft:lore": [{ "text": "A slate roofer stitched the first pair for his rounds.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:gutterstep_boots/sneaking_speed",
+          "attribute": "minecraft:sneaking_speed",
+          "amount": 0.06,
+          "operation": "add_value",
+          "slot": "feet"
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

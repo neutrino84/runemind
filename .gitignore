@@ -25,7 +25,14 @@ __pycache__/
 /mods/establishedvillagers/run/
 /mods/establishedvillagers/out/
 
+/mods/establishedvillages/.gradle/
+/mods/establishedvillages/.loom-cache/
+/mods/establishedvillages/build/
+/mods/establishedvillages/run/
+/mods/establishedvillages/out/
+
 # Mod JARs are fetched and hash-verified, never committed.
 # Keep the Gradle wrapper JAR if the mod uses the wrapper.
 *.jar
 !/mods/establishedvillagers/gradle/wrapper/gradle-wrapper.jar
+!/mods/establishedvillages/gradle/wrapper/gradle-wrapper.jar

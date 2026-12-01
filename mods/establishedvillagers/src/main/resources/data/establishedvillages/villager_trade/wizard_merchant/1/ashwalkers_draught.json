@@ -1,0 +1,21 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 8 },
+  "gives": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:custom_name": { "text": "Ashwalker’s Draught", "italic": false },
+      "minecraft:lore": [{ "text": "The cork reads: fetch the apprentice, leave the kiln.", "color": "gray" }],
+      "minecraft:potion_contents": {
+        "custom_effects": [
+          { "id": "minecraft:fire_resistance", "amplifier": 0, "duration": 600 }
+        ]
+      }
+    }
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 18 },
+  "gives": {
+    "id": "rogues:iron_sickle",
+    "components": {
+      "minecraft:custom_name": { "text": "Rope-Cutter Sickle", "italic": false },
+      "minecraft:lore": [{ "text": "The ferryman takes one aboard even in fair weather.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:rope_cutter_sickle/attack_damage",
+          "attribute": "minecraft:attack_damage",
+          "amount": 0.45,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:rope_cutter_sickle/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": 0.02,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 5,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

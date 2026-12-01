@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:archery_artisan/1/signal_fletch", "required": false },
+    { "id": "establishedvillages:archery_artisan/1/bramble_fletch", "required": false }
+  ]
+}

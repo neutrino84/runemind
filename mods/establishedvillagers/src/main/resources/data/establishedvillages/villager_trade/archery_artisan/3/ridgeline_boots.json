@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 25 },
+  "gives": {
+    "id": "archers:archer_armor_feet",
+    "components": {
+      "minecraft:custom_name": { "text": "Ridgeline Boots", "italic": false },
+      "minecraft:lore": [{ "text": "The left heel still holds red grit from the ridge.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:ridgeline_boots/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": 0.03,
+          "operation": "add_multiplied_base",
+          "slot": "feet"
+        },
+        {
+          "id": "establishedvillages:ridgeline_boots/safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
+          "amount": 1,
+          "operation": "add_value",
+          "slot": "feet"
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

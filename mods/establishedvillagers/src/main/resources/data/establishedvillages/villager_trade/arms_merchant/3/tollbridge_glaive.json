@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 28 },
+  "gives": {
+    "id": "rogues:iron_glaive",
+    "components": {
+      "minecraft:custom_name": { "text": "Tollbridge Glaive", "italic": false },
+      "minecraft:lore": [{ "text": "Its iron shoe fits a notch in the old bridge deck.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:tollbridge_glaive/knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
+          "amount": 0.12,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:tollbridge_glaive/attack_damage",
+          "attribute": "minecraft:attack_damage",
+          "amount": -0.4,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

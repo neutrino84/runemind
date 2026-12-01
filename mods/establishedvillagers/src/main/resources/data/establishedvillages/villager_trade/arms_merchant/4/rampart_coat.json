@@ -1,0 +1,45 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 38 },
+  "gives": {
+    "id": "rogues:warrior_armor_chest",
+    "components": {
+      "minecraft:custom_name": { "text": "Rampart Coat", "italic": false },
+      "minecraft:lore": [{ "text": "It hangs on two pegs. The first one bent.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:rampart_coat/armor_toughness",
+          "attribute": "minecraft:armor_toughness",
+          "amount": 2,
+          "operation": "add_value",
+          "slot": "chest"
+        },
+        {
+          "id": "establishedvillages:rampart_coat/knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
+          "amount": 0.12,
+          "operation": "add_value",
+          "slot": "chest"
+        },
+        {
+          "id": "establishedvillages:rampart_coat/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": -0.04,
+          "operation": "add_multiplied_base",
+          "slot": "chest"
+        }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

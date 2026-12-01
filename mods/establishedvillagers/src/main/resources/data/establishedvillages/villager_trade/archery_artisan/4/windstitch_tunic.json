@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers", "ranged_weapon_api"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 36 },
+  "gives": {
+    "id": "archers:archer_armor_chest",
+    "components": {
+      "minecraft:custom_name": { "text": "Windstitch Tunic", "italic": false },
+      "minecraft:lore": [{ "text": "Fine mail lines the breast; the drawing shoulder stays free.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:windstitch_tunic/ranged_damage",
+          "attribute": "ranged_weapon:damage",
+          "amount": 0.45,
+          "operation": "add_value",
+          "slot": "chest"
+        },
+        {
+          "id": "establishedvillages:windstitch_tunic/armor_toughness",
+          "attribute": "minecraft:armor_toughness",
+          "amount": 1,
+          "operation": "add_value",
+          "slot": "chest"
+        }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:arms_merchant/1/sootmarket_shiv", "required": false },
+    { "id": "establishedvillages:arms_merchant/1/gatehand_axe", "required": false }
+  ]
+}

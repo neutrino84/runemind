@@ -21,11 +21,7 @@
         { "id": "arsenal:unique_longbow_1", "weight": 10 },
         { "id": "arsenal:unique_staff_damage_1", "weight": 10 },
         { "id": "arsenal:unique_staff_heal_1", "weight": 10 },
-        { "id": "arsenal:unique_shield_1", "weight": 10 },
-        { "id": "advancednetherite:netherite_iron_ingot", "weight": 6, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_gold_ingot", "weight": 3, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 2, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 1, "filters": ["#advancednetherite:netherite_ingots"] }
+        { "id": "arsenal:unique_shield_1", "weight": 10 }
       ]
     },
     "^(?:minecraft:chests/pillager_outpost|nova_structures:chests/(?:pillager_outpost_treasure|illager_outpost_weaponry|illager_hideout_(?:heart_loot|weaponry|tresure)|toxic_lair/toxic_vault|trident_trial_monument/ttm_common_vault|sealing_halls/vault|lone_citadel/c_vault|shrine/(?:combat_shrine/vault|tier_6/normal_vault|shrine_lesser_ominous)|cave_chambers/cave_chamber_dungeon_vault|creeping_crypt/vault_creeping|end_castle/(?:lesser_loot|treasure_lighthouse)|nether_keep/vault_keep|nether_port/nether_port_vault|piglin_donjon/vault_piglin_donjon|piglin_outstation/(?:outstation_treasure|vault_piglin_outstation)))$": {
@@ -42,11 +38,7 @@
         { "id": "#rpg_series:loot_tier/tier_2_relics", "weight": 20 },
         { "id": "#rpg_series:loot_tier/tier_3_weapons", "weight": 10, "enchant": { "min_power": 18, "max_power": 28 } },
         { "id": "#rpg_series:loot_tier/tier_3_armors", "weight": 10, "enchant": { "min_power": 18, "max_power": 28 } },
-        { "id": "#rpg_series:loot_tier/tier_3_accessories", "weight": 10 },
-        { "id": "advancednetherite:netherite_iron_ingot", "weight": 6, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_gold_ingot", "weight": 3, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 2, "filters": ["#advancednetherite:netherite_ingots"] },
-        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 1, "filters": ["#advancednetherite:netherite_ingots"] }
+        { "id": "#rpg_series:loot_tier/tier_3_accessories", "weight": 10 }
       ]
     },
     "^(?!.*[/_]pots?(?:[/_]|$))(?:minecraft:chests/(?!trial_chambers/reward(?:[/_]|$)).+|ctov:chests/(?!village/village_(?:bakery|smith)$).+|nova_structures:chests/.+)$": {
@@ -80,11 +72,7 @@
         { "id": "immersive_aircraft:propeller", "weight": 14 },
         { "id": "minecraft:amethyst_shard", "weight": 40 },
         { "id": "minecraft:gold_ingot", "weight": 40 },
-        { "id": "minecraft:charcoal", "weight": 22 },
-        { "id": "advancednetherite:netherite_iron_ingot", "weight": 12 },
-        { "id": "advancednetherite:netherite_gold_ingot", "weight": 6 },
-        { "id": "advancednetherite:netherite_emerald_ingot", "weight": 4 },
-        { "id": "advancednetherite:netherite_diamond_ingot", "weight": 2 }
+        { "id": "minecraft:charcoal", "weight": 22 }
       ]
     },
     "^(?!minecraft:chests/(?:village/|trial_chambers/reward_(?:ominous_)?(?:common|rare|unique)$))[a-z0-9_.-]+:chests/(?!(?:.*[/_])?pots?(?:[/_]|$)).+$": {

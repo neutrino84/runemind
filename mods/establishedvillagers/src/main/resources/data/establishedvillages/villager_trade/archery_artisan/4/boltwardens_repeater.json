@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers", "ranged_weapon_api"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 38 },
+  "gives": {
+    "id": "archers:rapid_crossbow",
+    "components": {
+      "minecraft:custom_name": { "text": "Boltwarden’s Repeater", "italic": false },
+      "minecraft:lore": [{ "text": "An iron stock bears the stamp of the east gate.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:boltwardens_repeater/ranged_damage",
+          "attribute": "ranged_weapon:damage",
+          "amount": 0.8,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:boltwardens_repeater/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": -0.03,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

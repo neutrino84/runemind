@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 26 },
+  "gives": {
+    "id": "jewelry:topaz_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Ember Signet", "italic": false },
+      "minecraft:lore": [{ "text": "Its seal leaves warm wax without a flame.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:ember_signet/fire", "type": "spell_power:fire", "amount": 0.06, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 30
+}

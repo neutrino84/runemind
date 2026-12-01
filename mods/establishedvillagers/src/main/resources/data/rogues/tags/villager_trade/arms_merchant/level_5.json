@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:arms_merchant/5/last_laugh", "required": false },
+    { "id": "establishedvillages:arms_merchant/5/bellbreaker", "required": false }
+  ]
+}

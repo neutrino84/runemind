@@ -1,0 +1,11 @@
+{
+	"type": "lithostitched:remove_structure_set_entries",
+	"structure_sets": "minecraft:villages",
+	"structures": [
+		"minecraft:village_plains",
+		"minecraft:village_desert",
+		"minecraft:village_savanna",
+		"minecraft:village_snowy",
+		"minecraft:village_taiga"
+	]
+}

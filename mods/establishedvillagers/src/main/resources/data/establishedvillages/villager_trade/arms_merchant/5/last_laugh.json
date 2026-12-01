@@ -1,0 +1,45 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues", "critical_strike"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 52 },
+  "gives": {
+    "id": "rogues:diamond_dagger",
+    "components": {
+      "minecraft:custom_name": { "text": "Last Laugh", "italic": false },
+      "minecraft:lore": [{ "text": "The maker signed the side nobody checks.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:last_laugh/critical_chance",
+          "attribute": "critical_strike:chance",
+          "amount": 0.06,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:last_laugh/critical_damage",
+          "attribute": "critical_strike:damage",
+          "amount": 0.15,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:last_laugh/attack_damage",
+          "attribute": "minecraft:attack_damage",
+          "amount": -0.2,
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

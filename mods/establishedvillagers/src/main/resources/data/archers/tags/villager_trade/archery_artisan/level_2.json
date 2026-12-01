@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:archery_artisan/2/switchback_hood", "required": false },
+    { "id": "establishedvillages:archery_artisan/2/quarryline_longbow", "required": false }
+  ]
+}

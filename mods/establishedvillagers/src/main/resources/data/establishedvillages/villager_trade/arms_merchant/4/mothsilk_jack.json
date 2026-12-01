@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["rogues"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 36 },
+  "gives": {
+    "id": "rogues:rogue_armor_chest",
+    "components": {
+      "minecraft:custom_name": { "text": "Mothsilk Jack", "italic": false },
+      "minecraft:lore": [{ "text": "Folded, it fits inside the tailor’s thimble case.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:mothsilk_jack/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": 0.05,
+          "operation": "add_multiplied_base",
+          "slot": "chest"
+        },
+        {
+          "id": "establishedvillages:mothsilk_jack/armor",
+          "attribute": "minecraft:armor",
+          "amount": -1,
+          "operation": "add_value",
+          "slot": "chest"
+        }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

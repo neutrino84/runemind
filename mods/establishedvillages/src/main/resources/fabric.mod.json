@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "establishedvillages",
+	"version": "${version}",
+	"name": "Established Villages",
+	"license": "GPL-3.0-only",
+	"description": "Makes CT Overhaul Village the only village source.",
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.2",
+		"lithostitched": "*",
+		"ctov": "*"
+	}
+}

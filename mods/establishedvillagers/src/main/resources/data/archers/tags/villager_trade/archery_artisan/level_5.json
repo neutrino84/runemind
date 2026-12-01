@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:archery_artisan/5/wrenclock_shortbow", "required": false },
+    { "id": "establishedvillages:archery_artisan/5/siege_bell_crossbow", "required": false }
+  ]
+}

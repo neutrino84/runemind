@@ -1,0 +1,19 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 38 },
+  "gives": {
+    "id": "jewelry:citrine_necklace",
+    "components": {
+      "minecraft:custom_name": { "text": "Dawnkeeper’s Pendant", "italic": false },
+      "minecraft:lore": [{ "text": "Worn by healers who take the last watch.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:dawnkeepers_pendant/healing", "type": "spell_power:healing", "amount": 0.08, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 40
+}

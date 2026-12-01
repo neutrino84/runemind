@@ -1,0 +1,20 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 40 },
+  "gives": {
+    "id": "jewelry:ruby_ring",
+    "components": {
+      "minecraft:custom_name": { "text": "Duelist’s Seal", "italic": false },
+      "minecraft:lore": [{ "text": "Two notches: one for the feint, one for the strike.", "color": "gray" }],
+      "minecraft:attribute_modifiers": [],
+      "trinkets:attribute_modifiers": {
+        "modifiers": [
+          { "id": "establishedvillages:duelists_seal/attack_speed", "type": "minecraft:attack_speed", "amount": 0.06, "operation": "add_multiplied_base" },
+          { "id": "establishedvillages:duelists_seal/attack_damage", "type": "minecraft:attack_damage", "amount": 0.04, "operation": "add_multiplied_base" }
+        ]
+      }
+    }
+  },
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 40
+}

@@ -1,0 +1,22 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 7 },
+  "gives": {
+    "id": "minecraft:tipped_arrow",
+    "count": 4,
+    "components": {
+      "minecraft:custom_name": { "text": "Bramble Fletch", "italic": false },
+      "minecraft:lore": [{ "text": "Each point bears a drop of blackthorn sap.", "color": "gray" }],
+      "minecraft:potion_contents": {
+        "custom_effects": [
+          { "id": "minecraft:slowness", "amplifier": 0, "duration": 480 }
+        ]
+      }
+    }
+  },
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

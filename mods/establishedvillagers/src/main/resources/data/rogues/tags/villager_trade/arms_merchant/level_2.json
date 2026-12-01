@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:arms_merchant/2/rope_cutter_sickle", "required": false },
+    { "id": "establishedvillages:arms_merchant/2/rivetguard_helm", "required": false }
+  ]
+}

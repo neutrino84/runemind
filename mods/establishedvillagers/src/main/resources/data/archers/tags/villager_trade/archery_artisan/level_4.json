@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:archery_artisan/4/windstitch_tunic", "required": false },
+    { "id": "establishedvillages:archery_artisan/4/boltwardens_repeater", "required": false }
+  ]
+}

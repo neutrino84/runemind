@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:arms_merchant/4/mothsilk_jack", "required": false },
+    { "id": "establishedvillages:arms_merchant/4/rampart_coat", "required": false }
+  ]
+}

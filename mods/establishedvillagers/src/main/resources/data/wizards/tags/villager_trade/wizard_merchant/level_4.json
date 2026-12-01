@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:wizard_merchant/4/cinderweft_mantle", "required": false },
+    { "id": "establishedvillages:wizard_merchant/4/ward_scribe_legwraps", "required": false }
+  ]
+}

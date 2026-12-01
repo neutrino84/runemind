@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:wizard_merchant/2/kiln_spark_wand", "required": false },
+    { "id": "establishedvillages:wizard_merchant/2/rime_needle_wand", "required": false }
+  ]
+}

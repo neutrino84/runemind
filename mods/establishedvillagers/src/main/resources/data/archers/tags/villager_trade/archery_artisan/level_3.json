@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:archery_artisan/3/ridgeline_boots", "required": false },
+    { "id": "establishedvillages:archery_artisan/3/stakepost_legguards", "required": false }
+  ]
+}

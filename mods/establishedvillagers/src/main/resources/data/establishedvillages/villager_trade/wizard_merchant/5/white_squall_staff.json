@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards", "spell_power"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 54 },
+  "gives": {
+    "id": "wizards:staff_frost",
+    "components": {
+      "minecraft:custom_name": { "text": "White Squall Staff", "italic": false },
+      "minecraft:lore": [{ "text": "Shake the shaft and snow falls inside the crystal.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:white_squall_staff/frost",
+          "attribute": "spell_power:frost",
+          "amount": 0.55,
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "id": "establishedvillages:white_squall_staff/haste",
+          "attribute": "spell_power:haste",
+          "amount": 0.07,
+          "operation": "add_multiplied_base",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

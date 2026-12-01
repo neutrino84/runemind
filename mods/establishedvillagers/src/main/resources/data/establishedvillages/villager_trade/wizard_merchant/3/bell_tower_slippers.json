@@ -1,0 +1,31 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 25 },
+  "gives": {
+    "id": "wizards:wizard_robe_feet",
+    "components": {
+      "minecraft:custom_name": { "text": "Bell-Tower Slippers", "italic": false },
+      "minecraft:lore": [{ "text": "Issued after the third rung went missing.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:bell_tower_slippers/safe_fall_distance",
+          "attribute": "minecraft:safe_fall_distance",
+          "amount": 2,
+          "operation": "add_value",
+          "slot": "feet"
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

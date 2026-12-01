@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards", "spell_power"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 36 },
+  "gives": {
+    "id": "wizards:wizard_robe_legs",
+    "components": {
+      "minecraft:custom_name": { "text": "Ward-Scribe Legwraps", "italic": false },
+      "minecraft:lore": [{ "text": "The ward reads correctly only when the wraps are tied.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:ward_scribe_legwraps/max_health",
+          "attribute": "minecraft:max_health",
+          "amount": 2,
+          "operation": "add_value",
+          "slot": "legs"
+        },
+        {
+          "id": "establishedvillages:ward_scribe_legwraps/spell_resistance",
+          "attribute": "spell_power:resistance.generic",
+          "amount": 2,
+          "operation": "add_value",
+          "slot": "legs"
+        }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

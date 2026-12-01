@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:arms_merchant/3/gutterstep_boots", "required": false },
+    { "id": "establishedvillages:arms_merchant/3/tollbridge_glaive", "required": false }
+  ]
+}

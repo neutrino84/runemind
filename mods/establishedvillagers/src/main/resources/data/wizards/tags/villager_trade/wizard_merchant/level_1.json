@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:wizard_merchant/1/lamplighters_phial", "required": false },
+    { "id": "establishedvillages:wizard_merchant/1/ashwalkers_draught", "required": false }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:wizard_merchant/5/orrery_staff", "required": false },
+    { "id": "establishedvillages:wizard_merchant/5/white_squall_staff", "required": false }
+  ]
+}

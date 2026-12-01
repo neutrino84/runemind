@@ -1,0 +1,21 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["wizards"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 5 },
+  "gives": {
+    "id": "minecraft:potion",
+    "components": {
+      "minecraft:custom_name": { "text": "Lamplighter’s Phial", "italic": false },
+      "minecraft:lore": [{ "text": "One sip to find the lamp you forgot to light.", "color": "gray" }],
+      "minecraft:potion_contents": {
+        "custom_effects": [
+          { "id": "minecraft:night_vision", "amplifier": 0, "duration": 1800 }
+        ]
+      }
+    }
+  },
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

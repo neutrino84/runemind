@@ -1,0 +1,38 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 26 },
+  "gives": {
+    "id": "archers:archer_armor_legs",
+    "components": {
+      "minecraft:custom_name": { "text": "Stakepost Legguards", "italic": false },
+      "minecraft:lore": [{ "text": "Squared oak splints brace each knee.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        {
+          "id": "establishedvillages:stakepost_legguards/knockback_resistance",
+          "attribute": "minecraft:knockback_resistance",
+          "amount": 0.12,
+          "operation": "add_value",
+          "slot": "legs"
+        },
+        {
+          "id": "establishedvillages:stakepost_legguards/movement_speed",
+          "attribute": "minecraft:movement_speed",
+          "amount": -0.02,
+          "operation": "add_multiplied_base",
+          "slot": "legs"
+        }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}
