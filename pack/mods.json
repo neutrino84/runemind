@@ -55,7 +55,9 @@
     "particle-effects",
     "illager-invasion",
     "item-blocker",
-    "globalpacks"
+    "globalpacks",
+    "hybrid-birds",
+    "mc2-interactive-foliage"
   ],
   "resourcepacks": [
     "ancient-panorama",
