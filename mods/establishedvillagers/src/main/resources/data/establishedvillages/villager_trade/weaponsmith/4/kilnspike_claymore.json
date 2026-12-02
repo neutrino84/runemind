@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 37 },
+  "gives": {
+    "id": "paladins:iron_claymore",
+    "components": {
+      "minecraft:custom_name": { "text": "Kilnspike Claymore", "italic": false },
+      "minecraft:lore": [{ "text": "The potter recognized the crossguard. It used to hold his kiln door shut.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:kilnspike_claymore/attack_damage", "attribute": "minecraft:attack_damage", "amount": 0.75, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:kilnspike_claymore/attack_speed", "attribute": "minecraft:attack_speed", "amount": -0.06, "operation": "add_multiplied_base", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

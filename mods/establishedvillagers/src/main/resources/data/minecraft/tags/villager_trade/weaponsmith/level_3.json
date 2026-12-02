@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:weaponsmith/3/tithekeepers_mace", "required": false },
+    { "id": "establishedvillages:weaponsmith/3/milepost_spear", "required": false }
+  ]
+}

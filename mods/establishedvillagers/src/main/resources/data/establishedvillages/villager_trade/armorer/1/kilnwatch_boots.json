@@ -1,0 +1,22 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 12 },
+  "gives": {
+    "id": "minecraft:iron_boots",
+    "components": {
+      "minecraft:custom_name": { "text": "Kilnwatch Boots", "italic": false },
+      "minecraft:lore": [{ "text": "The kiln tender packs fresh felt under each heel.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:kilnwatch_boots/safe_fall_distance", "attribute": "minecraft:safe_fall_distance", "amount": 1, "operation": "add_value", "slot": "feet" }
+      ]
+    }
+  ],
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

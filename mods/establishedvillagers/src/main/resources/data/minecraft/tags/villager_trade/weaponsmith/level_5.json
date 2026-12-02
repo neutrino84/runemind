@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:weaponsmith/5/keepgate_spear", "required": false },
+    { "id": "establishedvillages:weaponsmith/5/millstone_maul", "required": false }
+  ]
+}

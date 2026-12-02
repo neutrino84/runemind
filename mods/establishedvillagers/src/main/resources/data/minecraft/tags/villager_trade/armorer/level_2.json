@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:armorer/2/palisade_buckler", "required": false },
+    { "id": "establishedvillages:armorer/2/mortarline_leggings", "required": false }
+  ]
+}

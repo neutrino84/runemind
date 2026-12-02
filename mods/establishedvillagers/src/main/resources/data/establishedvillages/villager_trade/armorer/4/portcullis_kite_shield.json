@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 38 },
+  "gives": {
+    "id": "paladins:iron_kite_shield",
+    "components": {
+      "minecraft:custom_name": { "text": "Portcullis Kite Shield", "italic": false },
+      "minecraft:lore": [{ "text": "A broken portcullis tooth runs the length of the spine.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:portcullis_kite_shield/armor_toughness", "attribute": "minecraft:armor_toughness", "amount": 1, "operation": "add_value", "slot": "offhand" },
+        { "id": "establishedvillages:portcullis_kite_shield/movement_speed", "attribute": "minecraft:movement_speed", "amount": -0.03, "operation": "add_multiplied_base", "slot": "offhand" }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins", "spell_power"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 27 },
+  "gives": {
+    "id": "paladins:iron_mace",
+    "components": {
+      "minecraft:custom_name": { "text": "Tithekeeper’s Mace", "italic": false },
+      "minecraft:lore": [{ "text": "Unscrew the pommel and there’s a roll of clean linen inside.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:tithekeepers_mace/healing", "attribute": "spell_power:healing", "amount": 0.5, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:tithekeepers_mace/attack_damage", "attribute": "minecraft:attack_damage", "amount": -0.35, "operation": "add_value", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

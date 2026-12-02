@@ -1,0 +1,22 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 9 },
+  "gives": {
+    "id": "minecraft:chainmail_helmet",
+    "components": {
+      "minecraft:custom_name": { "text": "Ashgate Coif", "italic": false },
+      "minecraft:lore": [{ "text": "Every third ring at the nape is doubled.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:ashgate_coif/armor_toughness", "attribute": "minecraft:armor_toughness", "amount": 0.5, "operation": "add_value", "slot": "head" }
+      ]
+    }
+  ],
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

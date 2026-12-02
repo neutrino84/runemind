@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:armorer/1/ashgate_coif", "required": false },
+    { "id": "establishedvillages:armorer/1/kilnwatch_boots", "required": false }
+  ]
+}

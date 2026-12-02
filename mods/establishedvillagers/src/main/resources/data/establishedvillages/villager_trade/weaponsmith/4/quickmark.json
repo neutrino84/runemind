@@ -1,0 +1,23 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 40 },
+  "gives": {
+    "id": "minecraft:diamond_sword",
+    "components": {
+      "minecraft:custom_name": { "text": "Quickmark", "italic": false },
+      "minecraft:lore": [{ "text": "A barleycorn above the guard, the blade balances on a thumbnail.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:quickmark/attack_speed", "attribute": "minecraft:attack_speed", "amount": 0.06, "operation": "add_multiplied_base", "slot": "mainhand" },
+        { "id": "establishedvillages:quickmark/attack_damage", "attribute": "minecraft:attack_damage", "amount": -0.5, "operation": "add_value", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:weaponsmith/4/kilnspike_claymore", "required": false },
+    { "id": "establishedvillages:weaponsmith/4/quickmark", "required": false }
+  ]
+}

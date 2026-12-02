@@ -1,0 +1,23 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 19 },
+  "gives": {
+    "id": "minecraft:iron_sword",
+    "components": {
+      "minecraft:custom_name": { "text": "Roadside Foil", "italic": false },
+      "minecraft:lore": [{ "text": "The courier wanted a sword that wouldn’t slap her knee at a run.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:roadside_foil/movement_speed", "attribute": "minecraft:movement_speed", "amount": 0.03, "operation": "add_multiplied_base", "slot": "mainhand" },
+        { "id": "establishedvillages:roadside_foil/attack_damage", "attribute": "minecraft:attack_damage", "amount": -0.3, "operation": "add_value", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 5,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

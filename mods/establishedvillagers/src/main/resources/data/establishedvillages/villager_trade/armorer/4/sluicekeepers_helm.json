@@ -1,0 +1,23 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 36 },
+  "gives": {
+    "id": "minecraft:diamond_helmet",
+    "components": {
+      "minecraft:custom_name": { "text": "Sluicekeeper’s Helm", "italic": false },
+      "minecraft:lore": [{ "text": "Scratched inside the brim: six turns to open, seven to shut.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:sluicekeepers_helm/oxygen_bonus", "attribute": "minecraft:oxygen_bonus", "amount": 1, "operation": "add_value", "slot": "head" },
+        { "id": "establishedvillages:sluicekeepers_helm/armor_toughness", "attribute": "minecraft:armor_toughness", "amount": -0.5, "operation": "add_value", "slot": "head" }
+      ]
+    }
+  ],
+  "max_uses": 3,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

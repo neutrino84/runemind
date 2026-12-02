@@ -1,0 +1,22 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 17 },
+  "gives": {
+    "id": "minecraft:shield",
+    "components": {
+      "minecraft:custom_name": { "text": "Palisade Buckler", "italic": false },
+      "minecraft:lore": [{ "text": "The back still has the nail holes from the gate hinge.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:palisade_buckler/knockback_resistance", "attribute": "minecraft:knockback_resistance", "amount": 0.06, "operation": "add_value", "slot": "offhand" }
+      ]
+    }
+  ],
+  "max_uses": 5,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

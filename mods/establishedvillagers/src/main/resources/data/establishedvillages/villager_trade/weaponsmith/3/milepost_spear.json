@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 29 },
+  "gives": {
+    "id": "archers:iron_spear",
+    "components": {
+      "minecraft:custom_name": { "text": "Milepost Spear", "italic": false },
+      "minecraft:lore": [{ "text": "The haft was a surveyor’s rod. The inch marks are still legible.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:milepost_spear/attack_knockback", "attribute": "minecraft:attack_knockback", "amount": 0.5, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:milepost_spear/attack_speed", "attribute": "minecraft:attack_speed", "amount": -0.04, "operation": "add_multiplied_base", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

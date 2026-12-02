@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:weaponsmith/1/slagtooth_blade", "required": false },
+    { "id": "establishedvillages:weaponsmith/1/hearthmallet", "required": false }
+  ]
+}

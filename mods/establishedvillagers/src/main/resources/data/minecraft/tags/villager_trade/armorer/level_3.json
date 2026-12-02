@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:armorer/3/foundry_cuirass", "required": false },
+    { "id": "establishedvillages:armorer/3/causeway_sabatons", "required": false }
+  ]
+}

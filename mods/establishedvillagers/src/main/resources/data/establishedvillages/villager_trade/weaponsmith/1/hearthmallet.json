@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 11 },
+  "gives": {
+    "id": "paladins:wooden_great_hammer",
+    "components": {
+      "minecraft:custom_name": { "text": "Hearthmallet", "italic": false },
+      "minecraft:lore": [{ "text": "Cider-barrel hoops left crescent dents across one face.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:hearthmallet/attack_knockback", "attribute": "minecraft:attack_knockback", "amount": 0.5, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:hearthmallet/attack_speed", "attribute": "minecraft:attack_speed", "amount": -0.04, "operation": "add_multiplied_base", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 6,
+  "reputation_discount": 0.05,
+  "xp": 4
+}

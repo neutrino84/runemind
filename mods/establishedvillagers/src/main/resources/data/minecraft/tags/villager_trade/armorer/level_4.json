@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:armorer/4/sluicekeepers_helm", "required": false },
+    { "id": "establishedvillages:armorer/4/portcullis_kite_shield", "required": false }
+  ]
+}

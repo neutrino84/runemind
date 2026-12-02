@@ -1,0 +1,25 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 29 },
+  "gives": {
+    "id": "paladins:paladin_armor_feet",
+    "components": {
+      "minecraft:custom_name": { "text": "Causeway Sabatons", "italic": false },
+      "minecraft:lore": [{ "text": "The ferryman asked for square hobnails. Round ones slipped on the moss.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:causeway_sabatons/knockback_resistance", "attribute": "minecraft:knockback_resistance", "amount": 0.08, "operation": "add_value", "slot": "feet" }
+      ]
+    }
+  ],
+  "max_uses": 4,
+  "reputation_discount": 0.05,
+  "xp": 16
+}

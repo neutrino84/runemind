@@ -1,0 +1,23 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 56 },
+  "gives": {
+    "id": "minecraft:diamond_leggings",
+    "components": {
+      "minecraft:custom_name": { "text": "Mileguard Greaves", "italic": false },
+      "minecraft:lore": [{ "text": "Each knee has a little oil cup, just like the old mail coach.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:mileguard_greaves/movement_speed", "attribute": "minecraft:movement_speed", "amount": 0.03, "operation": "add_multiplied_base", "slot": "legs" },
+        { "id": "establishedvillages:mileguard_greaves/knockback_resistance", "attribute": "minecraft:knockback_resistance", "amount": 0.08, "operation": "add_value", "slot": "legs" }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

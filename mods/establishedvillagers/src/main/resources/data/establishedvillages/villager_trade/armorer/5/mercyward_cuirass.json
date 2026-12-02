@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins", "spell_power"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 52 },
+  "gives": {
+    "id": "paladins:crusader_armor_chest",
+    "components": {
+      "minecraft:custom_name": { "text": "Mercyward Cuirass", "italic": false },
+      "minecraft:lore": [{ "text": "The buckles open one-handed. The infirmary sister insisted.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:mercyward_cuirass/healing", "attribute": "spell_power:healing", "amount": 0.75, "operation": "add_value", "slot": "chest" },
+        { "id": "establishedvillages:mercyward_cuirass/armor", "attribute": "minecraft:armor", "amount": -1, "operation": "add_value", "slot": "chest" }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

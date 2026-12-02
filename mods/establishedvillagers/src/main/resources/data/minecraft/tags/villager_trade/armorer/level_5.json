@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:armorer/5/mercyward_cuirass", "required": false },
+    { "id": "establishedvillages:armorer/5/mileguard_greaves", "required": false }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "establishedvillages:weaponsmith/2/hedgeward_spear", "required": false },
+    { "id": "establishedvillages:weaponsmith/2/roadside_foil", "required": false }
+  ]
+}

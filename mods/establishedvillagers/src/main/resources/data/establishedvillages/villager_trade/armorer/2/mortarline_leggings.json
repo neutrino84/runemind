@@ -1,0 +1,22 @@
+{
+  "wants": { "id": "minecraft:emerald", "count": 20 },
+  "gives": {
+    "id": "minecraft:chainmail_leggings",
+    "components": {
+      "minecraft:custom_name": { "text": "Mortarline Leggings", "italic": false },
+      "minecraft:lore": [{ "text": "A mason’s thumbprint is set in the mortar on one knee.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:mortarline_leggings/max_health", "attribute": "minecraft:max_health", "amount": 1, "operation": "add_value", "slot": "legs" }
+      ]
+    }
+  ],
+  "max_uses": 5,
+  "reputation_discount": 0.05,
+  "xp": 10
+}

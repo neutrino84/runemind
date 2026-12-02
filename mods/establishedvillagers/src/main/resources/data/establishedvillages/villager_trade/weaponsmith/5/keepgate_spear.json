@@ -1,0 +1,27 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["archers"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 54 },
+  "gives": {
+    "id": "archers:diamond_spear",
+    "components": {
+      "minecraft:custom_name": { "text": "Keepgate Spear", "italic": false },
+      "minecraft:lore": [{ "text": "Laid across the wicket, the haft serves as the night bar.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:keepgate_spear/attack_damage", "attribute": "minecraft:attack_damage", "amount": 0.5, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:keepgate_spear/attack_knockback", "attribute": "minecraft:attack_knockback", "amount": 0.75, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:keepgate_spear/movement_speed", "attribute": "minecraft:movement_speed", "amount": -0.03, "operation": "add_multiplied_base", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}

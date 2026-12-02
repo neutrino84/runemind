@@ -1,0 +1,26 @@
+{
+  "fabric:load_conditions": [
+    { "condition": "fabric:all_mods_loaded", "values": ["paladins"] }
+  ],
+  "wants": { "id": "minecraft:emerald", "count": 56 },
+  "gives": {
+    "id": "paladins:diamond_great_hammer",
+    "components": {
+      "minecraft:custom_name": { "text": "Millstone Maul", "italic": false },
+      "minecraft:lore": [{ "text": "The miller signed for one hammer and three spare handles.", "color": "gray" }]
+    }
+  },
+  "given_item_modifiers": [
+    {
+      "function": "minecraft:set_attributes",
+      "replace": false,
+      "modifiers": [
+        { "id": "establishedvillages:millstone_maul/attack_damage", "attribute": "minecraft:attack_damage", "amount": 1, "operation": "add_value", "slot": "mainhand" },
+        { "id": "establishedvillages:millstone_maul/attack_speed", "attribute": "minecraft:attack_speed", "amount": -0.08, "operation": "add_multiplied_base", "slot": "mainhand" }
+      ]
+    }
+  ],
+  "max_uses": 2,
+  "reputation_discount": 0,
+  "xp": 30
+}
