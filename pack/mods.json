@@ -51,13 +51,21 @@
     "villagersplus",
     "sound",
     "rpg-hud",
+    "modmenu",
     "particular-reforged",
     "particle-effects",
     "illager-invasion",
     "item-blocker",
     "globalpacks",
-    "hybrid-birds",
-    "mc2-interactive-foliage"
+    "chalk",
+    "jade",
+    "world-alive",
+    "rainy-atmosphere",
+    "rustling-leaves",
+    "boids",
+    "mc2-interactive-foliage",
+    "lambdynamiclights",
+    "stardew-fishing-fabric"
   ],
   "resourcepacks": [
     "ancient-panorama",
