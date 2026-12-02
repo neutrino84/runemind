@@ -1,7 +1,7 @@
 {
   "injectors": {},
   "regex_injectors": {
-    "^nova_structures:chests/(?:toxic_lair/toxic_(?:boss|ominous)_vault|trident_trial_monument/ttm_boss_vault_(?:heart|trident)|sealing_halls/vault_(?:boss|ominous)|lone_citadel/c_vault_boss|shrine/(?:combat_shrine/vault_ominous|tier_6/ominous_vault|vault_shrine_ominous)|end_castle/(?:greater_loot|vault_(?:brigattine|galleon|slope)))$": {
+    "^(?:nova_structures:chests/(?:toxic_lair/toxic_(?:boss|ominous)_vault|trident_trial_monument/ttm_boss_vault_(?:heart|trident)|sealing_halls/vault_(?:boss|ominous)|lone_citadel/c_vault_boss|shrine/(?:combat_shrine/vault_ominous|tier_6/ominous_vault|vault_shrine_ominous)|end_castle/(?:greater_loot|vault_(?:brigattine|galleon|slope)))|betterstrongholds:chests/(?:treasure|trap))$": {
       "rolls": 3.0,
       "bonus_rolls": 0.0,
       "entries": [
@@ -41,7 +41,7 @@
         { "id": "#rpg_series:loot_tier/tier_3_accessories", "weight": 10 }
       ]
     },
-    "^(?!.*[/_]pots?(?:[/_]|$))(?:minecraft:chests/(?!trial_chambers/reward(?:[/_]|$)).+|ctov:chests/(?!village/village_(?:bakery|smith)$).+|nova_structures:chests/.+)$": {
+    "^(?!.*[/_]pots?(?:[/_]|$))(?:minecraft:chests/(?!trial_chambers/reward(?:[/_]|$)).+|ctov:chests/(?!village/village_(?:bakery|smith)$).+|nova_structures:chests/.+|betterstrongholds:chests/.+)$": {
       "rolls": 1.0,
       "bonus_rolls": 0.0,
       "entries": [

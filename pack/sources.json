@@ -19,5 +19,8 @@
   },
   "sound@kv2RxMQu": {
     "repository": "https://github.com/IMB11-Mods/JavaEditionMods"
+  },
+  "trinkets-lantern-support@8EhFOpKN": {
+    "repository": "https://github.com/Patbox/trinkets"
   }
 }
