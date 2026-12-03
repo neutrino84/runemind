@@ -1,7 +1,6 @@
 {
   "roots": [
     "spell-engine",
-    "iris",
     "krypton",
     "ferrite-core",
     "trinkets-updated",

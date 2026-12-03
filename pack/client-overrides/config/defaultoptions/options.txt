@@ -3,6 +3,7 @@ tutorialStep:none
 onboardAccessibility:false
 skipMultiplayerWarning:true
 guiScale:3
+preferredGraphicsBackend:"vulkan"
 soundCategory_master:0.5000000000000000
 soundCategory_music:0.0
 soundCategory_record:0.5000000000000000
