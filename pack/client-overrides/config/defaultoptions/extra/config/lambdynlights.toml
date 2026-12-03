@@ -1,0 +1,415 @@
+# LambDynamicLights configuration.
+# The dynamic lights mode
+mode = "fancy"
+# The chunk rebuild scheduler mode (immediate, culling).
+chunk_rebuild_scheduler = "culling"
+
+# Light sources settings.
+[light_sources]
+	# Enables water-sensitive light sources check. This means that water-sensitive items will not light up when submerged in water.
+	water_sensitive_check = true
+	# Enables dynamic lighting of beacon or end gateway beams.
+	beam = true
+	# Enables dynamic lighting of firefly particles from Firefly Bushes.
+	firefly = true
+	# Enables dynamic lighting for entities that have the Glowing effect.
+	glowing_effect = true
+	# Enable entities light source.
+	entities = true
+	# Enable first-person player light source.
+	self = true
+	# TNT lighting mode. May be off, simple or fancy.
+	tnt = "off"
+	# Enables dynamic lighting of the Warden's sonic boom attack particles.
+	sonic_boom = true
+	# Creeper lighting mode. May be off, simple or fancy.
+	creeper = "simple"
+	# Enables dynamic lighting of Guardian's lasers. This also can be toggled off by disabling Guardian dynamic lighting.
+	guardian_laser = true
+
+			[light_sources.settings.entities.minecraft]
+				pale_oak_boat = true
+				zombie_horse = true
+				axolotl = true
+				egg = true
+				zoglin = true
+				spawner_minecart = true
+				allay = true
+				jungle_chest_boat = true
+				llama = true
+				mule = true
+				bat = true
+				husk = true
+				experience_bottle = true
+				camel = true
+				rabbit = true
+				firework_rocket = true
+				silverfish = true
+				giant = true
+				happy_ghast = true
+				drowned = true
+				creaking = true
+				item = true
+				oak_chest_boat = true
+				goat = true
+				vindicator = true
+				horse = true
+				birch_boat = true
+				minecart = true
+				spectral_arrow = true
+				llama_spit = true
+				mooshroom = true
+				oak_boat = true
+				glow_item_frame = false
+				tnt = true
+				snowball = true
+				parrot = true
+				creeper = true
+				lightning_bolt = true
+				tadpole = true
+				ravager = true
+				evoker_fangs = true
+				chest_minecart = true
+				tropical_fish = true
+				slime = true
+				parched = true
+				pillager = true
+				dark_oak_chest_boat = true
+				area_effect_cloud = true
+				blaze = true
+				piglin = true
+				end_crystal = true
+				endermite = true
+				ender_pearl = true
+				zombie = true
+				item_display = true
+				breeze_wind_charge = true
+				guardian = true
+				fireball = true
+				illusioner = true
+				eye_of_ender = true
+				wither_skull = true
+				wolf = true
+				zombie_nautilus = true
+				tnt_minecart = true
+				block_display = true
+				zombie_villager = true
+				elder_guardian = true
+				cherry_chest_boat = true
+				acacia_chest_boat = true
+				small_fireball = true
+				strider = true
+				cave_spider = true
+				cod = true
+				snow_golem = true
+				witch = true
+				spider = true
+				command_block_minecart = true
+				panda = true
+				bee = true
+				arrow = true
+				mannequin = true
+				lingering_potion = true
+				cow = true
+				birch_chest_boat = true
+				magma_cube = true
+				pig = true
+				skeleton = true
+				spruce_boat = true
+				frog = true
+				hoglin = true
+				armadillo = true
+				splash_potion = true
+				armor_stand = true
+				experience_orb = true
+				dolphin = true
+				stray = true
+				jungle_boat = true
+				shulker = true
+				turtle = true
+				salmon = true
+				vex = true
+				wither_skeleton = true
+				wandering_trader = true
+				piglin_brute = true
+				breeze = true
+				nautilus = true
+				ocelot = true
+				furnace_minecart = true
+				acacia_boat = true
+				pale_oak_chest_boat = true
+				mangrove_boat = true
+				item_frame = true
+				phantom = true
+				ender_dragon = true
+				leash_knot = true
+				sulfur_cube = true
+				evoker = true
+				marker = true
+				glow_squid = true
+				warden = true
+				shulker_bullet = true
+				squid = true
+				enderman = true
+				dragon_fireball = true
+				copper_golem = true
+				chicken = true
+				sniffer = true
+				dark_oak_boat = true
+				trader_llama = true
+				donkey = true
+				bamboo_chest_raft = true
+				bogged = true
+				bamboo_raft = true
+				fox = true
+				camel_husk = true
+				mangrove_chest_boat = true
+				cherry_boat = true
+				iron_golem = true
+				zombified_piglin = true
+				cat = true
+				wind_charge = true
+				ghast = true
+				sheep = true
+				player = true
+				pufferfish = true
+				trident = true
+				villager = true
+				ominous_item_spawner = true
+				skeleton_horse = true
+				fishing_bobber = true
+				text_display = true
+				polar_bear = true
+				hopper_minecart = true
+				falling_block = true
+				painting = true
+				interaction = true
+				wither = true
+				spruce_chest_boat = true
+
+			[light_sources.settings.entities.paladins]
+				barrier = true
+				battle_banner = true
+				lightwell = true
+
+			[light_sources.settings.entities.spell_engine]
+				spell_projectile = true
+				spell_model_effect = true
+				spell_area_effect = true
+
+			[light_sources.settings.entities.guardvillagers]
+				guard = true
+
+			[light_sources.settings.entities.rope]
+				rope_bolt = true
+
+			[light_sources.settings.entities.rogues]
+				bear_trap = true
+
+			[light_sources.settings.entities.lootr]
+				chest_minecart = true
+				item_frame = true
+
+			[light_sources.settings.entities.illagerinvasion]
+				skull_bolt = true
+				sorcerer = true
+				alchemist = true
+				surrendered = true
+				basher = true
+				necromancer = true
+				firecaller = true
+				invoker = true
+				marauder = true
+				invoker_fangs = true
+				flying_magma = true
+				hatchet = true
+				archivist = true
+				provoker = true
+				inquisitor = true
+
+			[light_sources.settings.entities.graveyard]
+				revenant = true
+				raven = true
+				skeleton_creeper = true
+				corrupted_pillager = true
+				reaper = true
+				corrupted_evoker = true
+				nightmare = true
+				acolyte = true
+				lich = true
+				nameless_hanged = true
+				ghouling = true
+				tormented_villager = true
+				wraith = true
+				corrupted_vindicator = true
+				falling_corpse = true
+				crow = true
+				ghoul = true
+				skull = true
+				magpie = true
+
+			[light_sources.settings.entities.naturalist]
+				snail = true
+				rhino = true
+				catfish = true
+				boar = true
+				anglerfish = true
+				whale = true
+				duck = true
+				bird = true
+				bear = true
+				black_bear = true
+				firefly = true
+				hippo = true
+				rat = true
+				piranha = true
+				blobfish = true
+				mole = true
+				ray = true
+				tiger = true
+				lion = true
+				mammoth = true
+				hedgehog = true
+				giraffe = true
+				turkey = true
+				elephant = true
+				deer = true
+				dirt_trail = true
+				alligator = true
+				jellyfish = true
+				ostrich = true
+				snake = true
+				caterpillar = true
+				dragonfly = true
+				duck_egg = true
+				tortoise = true
+				capybara = true
+				butterfly = true
+				carried_food = true
+				starfish = true
+				lizard = true
+				zebra = true
+				jungle_scorpion = true
+				ant = true
+				komodo_dragon = true
+				giant_isopod = true
+				vulture = true
+				bass = true
+				desert_scorpion = true
+				great_white_shark = true
+				clam = true
+				lizard_tail = true
+				crab = true
+
+			[light_sources.settings.entities.betternether]
+				gloomwood_boat = true
+				wart_chest_boat = true
+				nether_reed_raft = true
+				mushroom_fir_boat = true
+				crimson_boat = true
+				nether_sakura_boat = true
+				naga_projectile = true
+				wart_boat = true
+				flying_pig = true
+				nether_reed_chest_raft = true
+				anchor_tree_chest_boat = true
+				rubeus_chest_boat = true
+				crimson_chest_boat = true
+				gloomwood_chest_boat = true
+				warped_boat = true
+				nether_mushroom_chest_boat = true
+				skull = true
+				mushroom_fir_chest_boat = true
+				firefly = true
+				stalagnate_boat = true
+				willow_chest_boat = true
+				warped_chest_boat = true
+				rubeus_boat = true
+				stalagnate_chest_boat = true
+				nether_mushroom_boat = true
+				hydrogen_jellyfish = true
+				jungle_skeleton = true
+				nether_sakura_chest_boat = true
+				anchor_tree_boat = true
+				willow_boat = true
+				naga = true
+
+			[light_sources.settings.entities.immersive_aircraft]
+				airship = true
+				bamboo_hopper = true
+				cargo_airship = true
+				warship = true
+				gyrodyne = true
+				quadrocopter = true
+				biplane = true
+				tiny_tnt = true
+				bullet = true
+
+			[light_sources.settings.entities.bclib]
+				chair = true
+
+			[light_sources.settings.entities.archers]
+				spirit_wolf = true
+
+			[light_sources.settings.entities.betterend]
+				tenanea_boat = true
+				end_lotus_chest_raft = true
+				dragon_tree_boat = true
+				mossy_glowshroom_boat = true
+				umbrella_tree_boat = true
+				lacugrove_chest_boat = true
+				dragonfly = true
+				dragon_tree_chest_boat = true
+				umbrella_tree_chest_boat = true
+				end_lotus_raft = true
+				tenanea_chest_boat = true
+				helix_tree_boat = true
+				helix_tree_chest_boat = true
+				jellyshroom_boat = true
+				cubozoa = true
+				pythadendron_chest_boat = true
+				pythadendron_boat = true
+				jellyshroom_chest_boat = true
+				lacugrove_boat = true
+				end_fish = true
+				lucernia_chest_boat = true
+				mossy_glowshroom_chest_boat = true
+				shadow_walker = true
+				end_slime = true
+				lucernia_boat = true
+				silk_moth = true
+
+			[light_sources.settings.entities.friendsandfoes]
+				glare = true
+				illusioner = true
+				ice_chunk = true
+				moobloom = true
+				tuff_golem = true
+				barnacle = true
+				mauler = true
+				iceologer = true
+				wildfire = true
+				crab = true
+				penguin = true
+				rascal = true
+
+			[light_sources.settings.entities.wizards]
+				fire_hydra = true
+				frost_elemental = true
+				arcane_emitter = true
+
+			[light_sources.settings.entities.travelersbackpack]
+				backpack = true
+
+[debug]
+	active_dynamic_lighting_cells = false
+	display_dynamic_lighting_chunk_rebuild = false
+	display_behavior_bounding_box = false
+
+[adaptive_ticking]
+	# Reduces how often sources behind the camera get ticked.
+	background_sleep = true
+	# How far away (in chunks) until light sources get ticked less often.
+	slow = 5
+	# How far away (in chunks) until light sources get ticked even less often.
+	slower = 8
