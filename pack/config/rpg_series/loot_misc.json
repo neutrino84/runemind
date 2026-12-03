@@ -24,7 +24,7 @@
         { "id": "arsenal:unique_shield_1", "weight": 10 }
       ]
     },
-    "^(?:minecraft:chests/pillager_outpost|nova_structures:chests/(?:pillager_outpost_treasure|illager_outpost_weaponry|illager_hideout_(?:heart_loot|weaponry|tresure)|toxic_lair/toxic_vault|trident_trial_monument/ttm_common_vault|sealing_halls/vault|lone_citadel/c_vault|shrine/(?:combat_shrine/vault|tier_6/normal_vault|shrine_lesser_ominous)|cave_chambers/cave_chamber_dungeon_vault|creeping_crypt/vault_creeping|end_castle/(?:lesser_loot|treasure_lighthouse)|nether_keep/vault_keep|nether_port/nether_port_vault|piglin_donjon/vault_piglin_donjon|piglin_outstation/(?:outstation_treasure|vault_piglin_outstation)))$": {
+    "^(?:minecraft:chests/pillager_outpost|nova_structures:chests/(?:pillager_outpost_treasure|illager_outpost_weaponry|illager_hideout_(?:heart_loot|weaponry|tresure)|toxic_lair/toxic_vault|trident_trial_monument/ttm_common_vault|sealing_halls/vault|lone_citadel/c_vault|shrine/(?:combat_shrine/vault|tier_6/normal_vault|shrine_lesser_ominous)|cave_chambers/cave_chamber_dungeon_vault|creeping_crypt/vault_creeping|end_castle/(?:lesser_loot|treasure_lighthouse)|nether_keep/vault_keep|nether_port/nether_port_vault|piglin_donjon/vault_piglin_donjon|piglin_outstation/(?:outstation_treasure|vault_piglin_outstation))|betterstrongholds:chests/(?:crypt|prison_lg))$": {
       "rolls": 2.0,
       "bonus_rolls": 0.0,
       "entries": [

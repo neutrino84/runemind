@@ -1,0 +1,9 @@
+{
+  "type": "lithostitched:remove_structure_set_entries",
+  "predicate": {
+    "type": "lithostitched:mod_loaded",
+    "mod_id": "betterstrongholds"
+  },
+  "structure_sets": "minecraft:strongholds",
+  "structures": ["minecraft:stronghold"]
+}
