@@ -3,6 +3,8 @@ tutorialStep:none
 onboardAccessibility:false
 skipMultiplayerWarning:true
 guiScale:3
+renderDistance:32
+simulationDistance:16
 preferredGraphicsBackend:"vulkan"
 soundCategory_master:0.5000000000000000
 soundCategory_music:0.0
