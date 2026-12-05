@@ -81,6 +81,8 @@
     "dungeons-and-taverns"
   ],
   "pins": {
+    "fabric-api": "ewUK83HI",
+    "distanthorizons": "YBnIJE3W",
     "skills": "GxnNQdFo",
     "sound": "kv2RxMQu",
     "open-parties-and-claims": "Z5TkbNzv"
